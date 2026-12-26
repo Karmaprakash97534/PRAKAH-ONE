@@ -10,7 +10,7 @@ In pgAdmin Query Tool connected to the default `postgres` database:
 CREATE DATABASE prakash_one;
 ```
 
-Open Query Tool for `prakash_one` and run the complete `database/schema.sql` file from the repository root. This creates the business/customer foundation and the `app_users` authentication table.
+Open Query Tool for `prakash_one` and run the complete `database/schema.sql` file from the repository root. This creates the account, business, and customer tables. The script also includes a customer ownership migration for databases created with earlier schema versions.
 
 ## 2. Configure secrets on Windows CMD
 
@@ -41,7 +41,7 @@ Health endpoints:
 
 ## Authentication API
 
-### Register a business owner
+### Register
 
 `POST /api/auth/register`
 
@@ -65,18 +65,45 @@ Health endpoints:
 }
 ```
 
-Both endpoints return a short-lived JWT access token and the user's public profile. Passwords are hashed with BCrypt. The raw password is never returned or stored.
+Both endpoints return a JWT access token and the user's public profile. Passwords are hashed with BCrypt. The raw password is never returned or stored.
 
-### Get the signed-in user's profile
+### Current profile
 
 `GET /api/auth/me`
 
-Send the response token in the request header:
+Send the response token in the `Authorization: Bearer YOUR_ACCESS_TOKEN` header.
 
-`Authorization: Bearer YOUR_ACCESS_TOKEN`
+## Customer API
 
-Registration and login are public. Other API routes require a valid Bearer token. The API is configured for the local Vite development origins `http://localhost:5173` and `http://127.0.0.1:5173`.
+All customer endpoints require a valid Bearer token.
 
-## Important scope notes
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/customers` | List the signed-in user's customers |
+| GET | `/api/customers?search=rahul` | Search customer names |
+| POST | `/api/customers` | Create a customer |
+| PUT | `/api/customers/{id}` | Update an owned customer |
+| DELETE | `/api/customers/{id}` | Delete an owned customer |
 
-This is the first authentication milestone, not a production launch. Before onboarding real businesses, add tenant-scoped authorization to every business/customer/product query, automated security tests, rate limiting, email verification, password reset, refresh-token rotation/revocation, HTTPS, and production CORS configuration. A valid login token alone must never grant access to another business's records.
+Example request body:
+
+```json
+{
+  "customerName": "Rahul Sharma",
+  "email": "rahul@example.com",
+  "phone": "+91 98765 43210",
+  "address": "Hyderabad, Telangana"
+}
+```
+
+The API derives `owner_user_id` from the authenticated account. The client cannot choose the owner. List, update, and delete queries are scoped to that account; a record belonging to another account is not returned.
+
+See [Customer Module API and verification guide](../docs/CUSTOMER_MODULE.md).
+
+## Local frontend origins
+
+The API currently permits the Vite development origins `http://localhost:5173` and `http://127.0.0.1:5173`. Update CORS deliberately when deploying the frontend elsewhere.
+
+## Production readiness
+
+A successful CI build confirms compilation, not live database connectivity or complete security. Before production, add automated integration and authorization tests, email verification, password reset, refresh-token rotation/revocation, rate limiting, HTTPS, production CORS, backups, monitoring, and operational secret management.
