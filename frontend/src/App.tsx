@@ -8,6 +8,12 @@ const nav: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Products & Stock', icon: Package },
   { label: 'Sales', icon: ShoppingCart },
 ];
+const stats: { label: string; value: string; icon: typeof ShoppingCart }[] = [
+  { label: 'Total sales', value: '₹0.00', icon: ShoppingCart },
+  { label: 'Customers', value: '0', icon: Users },
+  { label: 'Products', value: '0', icon: Package },
+  { label: 'Orders', value: '0', icon: Activity },
+];
 
 export default function App() {
   const [page, setPage] = useState<Page>('Dashboard');
@@ -38,7 +44,7 @@ export default function App() {
         <div className="heading"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>{page === 'Dashboard' ? 'Good evening 👋' : page}</h1><p className="muted">Here is what is happening with your business today.</p></div><button className="primary" onClick={() => setPage('Products & Stock')}><Boxes size={17}/> Explore products</button></div>
         {page === 'Dashboard' ? <>
           <div className="stats">
-            {[['Total sales','₹0.00',ShoppingCart],['Customers','0',Users],['Products','0',Package],['Orders','0',Activity]].map(([label,value,Icon]) => <article className="stat" key={String(label)}><div className="stat-label">{String(label)} <Icon size={18}/></div><strong>{String(value)}</strong><small>Demo data — no records yet</small></article>)}
+            {stats.map(({label,value,icon:Icon}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>Demo data — no records yet</small></article>)}
           </div>
           <div className="columns"><section className="panel"><h2>Sales overview</h2><p className="muted">Your sales activity will appear here.</p><div className="empty"><Activity size={28}/><b>No sales data yet</b><span>Add your first sale to start tracking performance.</span></div></section>
           <section className="panel"><h2>Quick actions</h2><p className="muted">Get started with your workspace.</p>{nav.slice(1).map(({label,icon:Icon}) => <button className="quick" key={label} onClick={() => setPage(label)}><Icon size={18}/><span>{label}</span><ArrowUpRight size={16}/></button>)}</section></div>
