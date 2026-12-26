@@ -75,6 +75,8 @@ public class TeamController {
         String email=request.email().trim().toLowerCase(Locale.ROOT);
         if(users.existsByEmailIgnoreCase(email))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"An account with this email already exists.");
+        if(invitations.existsByTenantOwnerIdAndEmailIgnoreCaseAndAcceptedAtIsNullAndExpiresAtAfter(actor.getTenantOwnerId(),email,Instant.now()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"A valid invitation is already pending for this email.");
         byte[] bytes=new byte[32]; RANDOM.nextBytes(bytes);
         String rawToken=Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         Instant expires=Instant.now().plus(48,ChronoUnit.HOURS);
@@ -96,7 +98,7 @@ public class TeamController {
     @PostMapping("/accept")
     @Transactional
     public AcceptResponse accept(@Valid @RequestBody AcceptRequest request) {
-        TeamInvitation invitation=invitations.findByTokenHashAndAcceptedAtIsNull(hash(request.token()))
+        TeamInvitation invitation=invitations.findByTokenHashAndAcceptedAtIsNullForUpdate(hash(request.token()))
             .filter(i->i.getExpiresAt().isAfter(Instant.now()))
             .orElseThrow(()->new ResponseStatusException(HttpStatus.GONE,"Invitation is invalid, expired, or already used."));
         if(users.existsByEmailIgnoreCase(invitation.getEmail()))
