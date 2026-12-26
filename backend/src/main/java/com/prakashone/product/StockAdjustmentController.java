@@ -37,7 +37,7 @@ public class StockAdjustmentController {
     @Transactional
     public MovementResponse adjust(@PathVariable Long id, @Valid @RequestBody AdjustmentRequest request, Authentication auth) {
         Long ownerId=currentUser(auth).getId();
-        Product product=ownedProduct(id,ownerId);
+        Product product=ownedProductForUpdate(id,ownerId);
         int change=request.quantityChange();
         if(change==0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Quantity change cannot be zero.");
         int before=product.getStockQuantity();
@@ -63,8 +63,12 @@ public class StockAdjustmentController {
         return users.findByEmailIgnoreCase(auth.getName())
             .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found."));
     }
-    private Product ownedProduct(Long id,Long ownerId) {
+    private Product ownedProductForUpdate(Long id,Long ownerId) {
         return products.findByIdAndOwnerUserIdForUpdate(id,ownerId)
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Product not found."));
+    }
+    private Product ownedProduct(Long id,Long ownerId) {
+        return products.findByIdAndOwnerUserId(id,ownerId)
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Product not found."));
     }
 }
