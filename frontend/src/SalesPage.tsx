@@ -5,7 +5,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 type Customer = { id:number; customerName:string };
 type Product = { id:number; sku:string; productName:string; sellingPrice:number; stockQuantity:number; unit:string|null };
 type SaleItem = { productId:number; sku:string; productName:string; quantity:number; unitPrice:number; lineTotal:number };
-type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; total:number; status:string; createdAt:string; items:SaleItem[] };
+type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; taxRate:number; supplyType:string; cgstAmount:number; sgstAmount:number; igstAmount:number; total:number; status:string; createdAt:string; items:SaleItem[] };
 type BusinessProfile = { businessName:string; ownerName:string; email:string; phone:string|null; address:string|null; gstin:string|null };
 type DraftLine = { productId:string; quantity:string };
 
@@ -14,6 +14,8 @@ export default function SalesPage() {
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [products,setProducts]=useState<Product[]>([]);
   const [customerId,setCustomerId]=useState('');
+  const [supplyType,setSupplyType]=useState('NONE');
+  const [taxRate,setTaxRate]=useState('0');
   const [lines,setLines]=useState<DraftLine[]>([{productId:'',quantity:'1'}]);
   const [showForm,setShowForm]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -42,7 +44,7 @@ export default function SalesPage() {
   },[request]);
   useEffect(()=>{void load();},[load]);
 
-  function close(){setShowForm(false);setCustomerId('');setLines([{productId:'',quantity:'1'}]);}
+  function close(){setShowForm(false);setCustomerId('');setLines([{productId:'',quantity:'1'}]);setSupplyType('NONE');setTaxRate('0');}
   async function openInvoice(id:number){
     setInvoiceBusy(true);setError('');
     try{
@@ -60,6 +62,7 @@ export default function SalesPage() {
     const p=products.find(item=>item.id===Number(line.productId));
     return sum+(p? p.sellingPrice*Math.max(0,Number(line.quantity)||0):0);
   },0);
+  const estimatedTax=supplyType==='NONE'?0:Math.round(estimated*Number(taxRate))/100;
 
   async function createSale(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError('');
@@ -69,7 +72,7 @@ export default function SalesPage() {
     if(new Set(items.map(item=>item.productId)).size!==items.length){setError('A product can appear only once. Please combine its quantity.');return;}
     setBusy(true);
     try{
-      await request('/api/sales',{method:'POST',body:JSON.stringify({customerId:customerId?Number(customerId):null,items})});
+      await request('/api/sales',{method:'POST',body:JSON.stringify({customerId:customerId?Number(customerId):null,items,supplyType,taxRate:Number(taxRate)})});
       close();await load();
     }catch(e){setError(e instanceof Error?e.message:'Unable to create invoice.');}
     finally{setBusy(false);}
@@ -82,7 +85,7 @@ export default function SalesPage() {
         <div className="invoice-heading"><div><div className="logo">P<span>1</span></div><h1>{businessProfile?.businessName||'Prakash One'}</h1><p className="muted">{businessProfile?.ownerName||'Business management'}</p>{businessProfile?.phone&&<p className="muted">Phone: {businessProfile.phone}</p>}{businessProfile?.email&&<p className="muted">{businessProfile.email}</p>}{businessProfile?.gstin&&<p className="muted">GSTIN: {businessProfile.gstin}</p>}{businessProfile?.address&&<p className="muted">{businessProfile.address}</p>}</div><div className="invoice-title"><span>SALES INVOICE</span><h2>{selectedSale.invoiceNumber}</h2><small>{new Date(selectedSale.createdAt).toLocaleString('en-IN')}</small></div></div>
         <div className="invoice-parties"><div><small>BILL TO</small><b>{selectedSale.customerName}</b></div><div><small>INVOICE STATUS</small><b>{selectedSale.status}</b></div></div>
         <div className="table-scroll"><table className="customer-table invoice-items"><thead><tr><th>#</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selectedSale.items.map((item,index)=><tr key={`${item.productId}-${index}`}><td>{index+1}</td><td><b>{item.productName}</b></td><td>{item.sku}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td><b>{money(item.lineTotal)}</b></td></tr>)}</tbody></table></div>
-        <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b><span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
+        <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b>{selectedSale.supplyType==='INTRA'?<><span>CGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.cgstAmount)}</b><span>SGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.sgstAmount)}</b></>:selectedSale.supplyType==='INTER'?<><span>IGST ({selectedSale.taxRate}%)</span><b>{money(selectedSale.igstAmount)}</b></>:null}<span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
         <p className="invoice-thanks">Thank you for your business.</p>
       </article>
     </section>;
@@ -100,6 +103,7 @@ export default function SalesPage() {
       <label className="sale-customer-label">Customer (optional)
         <select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.customerName}</option>)}</select>
       </label>
+      <div className="sale-tax-options"><label>GST treatment<select value={supplyType} onChange={e=>{setSupplyType(e.target.value);if(e.target.value==='NONE')setTaxRate('0');else if(taxRate==='0')setTaxRate('18');}}><option value="NONE">No GST</option><option value="INTRA">Intra-state (CGST + SGST)</option><option value="INTER">Inter-state (IGST)</option></select></label>{supplyType!=='NONE'&&<label>GST rate<select value={taxRate} onChange={e=>setTaxRate(e.target.value)}><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></label>}</div>
       <div className="sale-lines">
         {lines.map((line,index)=>{
           const selected=products.find(p=>p.id===Number(line.productId));
@@ -118,7 +122,7 @@ export default function SalesPage() {
         })}
       </div>
       <button type="button" className="secondary add-line" onClick={()=>setLines(old=>[...old,{productId:'',quantity:'1'}])}><Plus size={15}/> Add another product</button>
-      <div className="sale-total"><span>Estimated invoice total</span><b>{money(estimated)}</b></div>
+      <div className="sale-total"><span>Subtotal</span><b>{money(estimated)}</b>{supplyType!=='NONE'&&<><span>Estimated GST</span><b>{money(estimatedTax)}</b></>}<span>Estimated invoice total</span><b>{money(estimated+estimatedTax)}</b></div>
       <p className="muted">The server checks stock and calculates the final amount. An unsuccessful sale will not change inventory.</p>
       <div className="form-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>{busy?'Creating…':'Create invoice'}</button></div>
     </form>}
