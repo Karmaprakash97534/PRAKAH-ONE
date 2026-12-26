@@ -107,3 +107,10 @@ ALTER TABLE app_users ADD COLUMN IF NOT EXISTS address TEXT;
 
 -- Optional GST registration number for business invoice headers.
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS gstin VARCHAR(15);
+
+-- GST values are snapshotted per invoice; changing settings won't alter old invoices.
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS tax_rate NUMERIC(5,2) NOT NULL DEFAULT 0;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS supply_type VARCHAR(10) NOT NULL DEFAULT 'NONE';
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS cgst_amount NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS sgst_amount NUMERIC(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS igst_amount NUMERIC(12,2) NOT NULL DEFAULT 0;
