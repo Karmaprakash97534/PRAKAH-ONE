@@ -171,3 +171,20 @@ CREATE TABLE IF NOT EXISTS team_invitations (
 );
 CREATE INDEX IF NOT EXISTS idx_team_invites_tenant_created
     ON team_invitations(tenant_owner_id, created_at DESC);
+
+-- Enforce the same case-insensitive identity rules used by the Java repositories.
+-- These indexes also close concurrent-registration / SKU-creation race windows.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_app_users_email_ci ON app_users (LOWER(email));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_products_owner_sku_ci ON products (owner_user_id, LOWER(sku));
+
+-- Team members must belong to an existing tenant owner.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_app_users_tenant_owner'
+    ) THEN
+        ALTER TABLE app_users
+            ADD CONSTRAINT fk_app_users_tenant_owner
+            FOREIGN KEY (tenant_owner_id) REFERENCES app_users(id) ON DELETE CASCADE;
+    END IF;
+END $$;
