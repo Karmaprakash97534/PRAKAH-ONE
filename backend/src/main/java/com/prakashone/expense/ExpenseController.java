@@ -42,7 +42,7 @@ public class ExpenseController {
     @GetMapping
     public List<ExpenseResponse> list(@RequestParam(required=false) Integer year,
                                       @RequestParam(required=false) Integer month, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         if(year==null && month==null)
             return expenses.findAllByOwnerUserIdOrderByExpenseDateDescCreatedAtDesc(ownerId).stream().map(ExpenseResponse::from).toList();
         if(year==null || month==null || month<1 || month>12 || year<2000 || year>2200)
@@ -58,7 +58,7 @@ public class ExpenseController {
         String method=request.paymentMethod()==null?null:request.paymentMethod().trim().toUpperCase(Locale.ROOT);
         if(method!=null && !List.of("CASH","UPI","CARD","BANK_TRANSFER").contains(method))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported payment method.");
-        Expense saved=expenses.save(new Expense(currentUser(auth).getId(),request.category().trim(),
+        Expense saved=expenses.save(new Expense(currentUser(auth).getTenantOwnerId(),request.category().trim(),
             request.description().trim(),request.amount(),request.expenseDate(),method));
         return ExpenseResponse.from(saved);
     }
@@ -66,7 +66,7 @@ public class ExpenseController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
-        Expense expense=expenses.findByIdAndOwnerUserId(id,currentUser(auth).getId())
+        Expense expense=expenses.findByIdAndOwnerUserId(id,currentUser(auth).getTenantOwnerId())
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Expense not found."));
         expenses.delete(expense);
     }
