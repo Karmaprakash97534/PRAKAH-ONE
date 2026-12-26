@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
     List<Sale> findAllByOwnerUserIdOrderByCreatedAtDesc(Long ownerUserId);
+    List<Sale> findAllByOwnerUserIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(Long ownerUserId, java.time.Instant start, java.time.Instant end);
     Optional<Sale> findByIdAndOwnerUserId(Long id, Long ownerUserId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Sale s where s.id = :id and s.ownerUserId = :ownerId")
