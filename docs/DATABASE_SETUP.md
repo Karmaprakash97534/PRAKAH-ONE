@@ -12,6 +12,16 @@ CREATE DATABASE prakash_one;
 
 Connect Query Tool to `prakash_one` and execute the complete `database/schema.sql` file from this repository. Hibernate is configured with `ddl-auto=none`; the schema must be applied before using the API.
 
+The schema also creates case-insensitive unique indexes for account emails and product SKUs. If this is an older database and index creation reports duplicate values, inspect and resolve them before rerunning the schema:
+
+```sql
+SELECT LOWER(email), COUNT(*) FROM app_users GROUP BY LOWER(email) HAVING COUNT(*) > 1;
+SELECT owner_user_id, LOWER(sku), COUNT(*) FROM products
+GROUP BY owner_user_id, LOWER(sku) HAVING COUNT(*) > 1;
+```
+
+Do not delete existing accounts or products blindly; decide how to merge any duplicates first.
+
 ## 2. Configure Windows CMD environment
 
 Run these in the same CMD window used to start the backend. Replace the password with your own PostgreSQL password:
