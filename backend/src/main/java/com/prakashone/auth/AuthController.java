@@ -34,6 +34,8 @@ public class AuthController {
             email,
             passwordEncoder.encode(request.password())
         ));
+        user.initializeOwnerTenant();
+        user = users.save(user);
         return createResponse(user);
     }
 
