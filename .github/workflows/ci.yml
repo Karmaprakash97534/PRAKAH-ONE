@@ -11,10 +11,31 @@ permissions:
 
 jobs:
   backend:
-    name: Backend build
+    name: Backend build and PostgreSQL schema check
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: prakash_one
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d prakash_one"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
+      - name: Apply PostgreSQL schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) >= 10 AS expected_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
+          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.uq_app_users_email_ci') IS NOT NULL AS email_unique_index, to_regclass('public.uq_products_owner_sku_ci') IS NOT NULL AS sku_unique_index;"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
