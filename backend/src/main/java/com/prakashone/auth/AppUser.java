@@ -22,6 +22,12 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
+    @Column(name = "tenant_owner_id")
+    private Long tenantOwnerId;
+
+    @Column(name = "account_role", nullable = false, length = 20)
+    private String role = "OWNER";
+
     @Column(length = 20)
     private String phone;
 
@@ -41,6 +47,7 @@ public class AppUser {
         this.businessName = businessName;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.role = "OWNER";
     }
 
     @PrePersist
@@ -55,6 +62,18 @@ public class AppUser {
     public String getPhone() { return phone; }
     public String getAddress() { return address; }
     public String getGstin() { return gstin; }
+    public String getRole() { return role == null ? "OWNER" : role; }
+    public Long getTenantOwnerId() { return tenantOwnerId == null ? id : tenantOwnerId; }
+
+    public void initializeOwnerTenant() {
+        if (this.tenantOwnerId == null) this.tenantOwnerId = this.id;
+    }
+
+    public void configureTeamAccount(Long ownerId, String role) {
+        this.tenantOwnerId = ownerId;
+        this.role = role;
+    }
+
     public void updateBusinessProfile(String businessName, String ownerName, String phone, String address, String gstin) {
         this.businessName = businessName; this.ownerName = ownerName; this.phone = phone; this.address = address; this.gstin = gstin;
     }
