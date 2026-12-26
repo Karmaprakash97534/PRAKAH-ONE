@@ -1,0 +1,94 @@
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Plus, Search, Pencil, Trash2, X, Package, RefreshCw, AlertTriangle } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+type Product = { id:number; sku:string; productName:string; category:string|null; unit:string|null; purchasePrice:number; sellingPrice:number; stockQuantity:number; lowStockThreshold:number; lowStock:boolean; createdAt:string };
+type Draft = { sku:string; productName:string; category:string; unit:string; purchasePrice:string; sellingPrice:string; stockQuantity:string; lowStockThreshold:string };
+const blank:Draft = {sku:'',productName:'',category:'',unit:'pcs',purchasePrice:'0',sellingPrice:'0',stockQuantity:'0',lowStockThreshold:'5'};
+
+export default function ProductsPage() {
+  const [products,setProducts] = useState<Product[]>([]);
+  const [search,setSearch] = useState('');
+  const [draft,setDraft] = useState<Draft>(blank);
+  const [editing,setEditing] = useState<number|null>(null);
+  const [showForm,setShowForm] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+
+  const request = useCallback(async (path:string, options:RequestInit={}) => {
+    const token=sessionStorage.getItem('prakash_one_token');
+    const response=await fetch(`${API_BASE}${path}`,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});
+    if(response.status===204) return null;
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.message||data.detail||'Request failed. Please try again.');
+    return data;
+  },[]);
+
+  const load = useCallback(async () => {
+    setBusy(true);setError('');
+    try { const q=search.trim()? `?search=${encodeURIComponent(search.trim())}`:''; setProducts(await request(`/api/products${q}`) as Product[]); }
+    catch(e){setError(e instanceof Error?e.message:'Unable to load products.');}
+    finally{setBusy(false);}
+  },[request,search]);
+
+  useEffect(()=>{const timer=window.setTimeout(()=>{void load();},250);return()=>window.clearTimeout(timer);},[load]);
+
+  function edit(product:Product){
+    setEditing(product.id);
+    setDraft({sku:product.sku,productName:product.productName,category:product.category||'',unit:product.unit||'',purchasePrice:String(product.purchasePrice),sellingPrice:String(product.sellingPrice),stockQuantity:String(product.stockQuantity),lowStockThreshold:String(product.lowStockThreshold)});
+    setShowForm(true);
+  }
+  function close(){setShowForm(false);setEditing(null);setDraft(blank);}
+
+  async function save(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('');
+    const payload={...draft,purchasePrice:Number(draft.purchasePrice),sellingPrice:Number(draft.sellingPrice),stockQuantity:Number(draft.stockQuantity),lowStockThreshold:Number(draft.lowStockThreshold)};
+    try{await request(editing?`/api/products/${editing}`:'/api/products',{method:editing?'PUT':'POST',body:JSON.stringify(payload)});close();await load();}
+    catch(e){setError(e instanceof Error?e.message:'Unable to save product.');}
+    finally{setBusy(false);}
+  }
+  async function remove(product:Product){
+    if(!window.confirm(`Delete ${product.productName}?`))return;
+    setBusy(true);setError('');
+    try{await request(`/api/products/${product.id}`,{method:'DELETE'});await load();}
+    catch(e){setError(e instanceof Error?e.message:'Unable to delete product.');}
+    finally{setBusy(false);}
+  }
+
+  const lowCount=products.filter(p=>p.lowStock).length;
+  const money=(value:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(value);
+
+  return <section className="customer-page">
+    <div className="customer-toolbar">
+      <div className="customer-search"><Search size={17}/><input aria-label="Search products" placeholder="Search by product name..." value={search} onChange={e=>setSearch(e.target.value)}/></div>
+      <button className="primary" onClick={()=>{setEditing(null);setDraft(blank);setShowForm(true);}}><Plus size={17}/> Add product</button>
+    </div>
+    {error&&<p className="customer-error" role="alert">{error}</p>}
+    <div className="inventory-metrics">
+      <div className="panel"><span>Total products</span><b>{products.length}</b></div>
+      <div className="panel"><span>Low stock items</span><b className={lowCount?'low-number':''}>{lowCount}</b></div>
+      <div className="panel"><span>Units in stock</span><b>{products.reduce((sum,p)=>sum+p.stockQuantity,0)}</b></div>
+    </div>
+    {showForm&&<form className="customer-form panel" onSubmit={save}>
+      <div className="form-title"><div><h2>{editing?'Edit product':'Add product to inventory'}</h2><p className="muted">Add prices and current stock quantity.</p></div><button type="button" className="icon-button" onClick={close} aria-label="Close form"><X size={18}/></button></div>
+      <div className="form-grid">
+        <label>Product name *<input required maxLength={180} value={draft.productName} onChange={e=>setDraft({...draft,productName:e.target.value})} placeholder="e.g. Copper Wire 1.5mm"/></label>
+        <label>SKU / Product code *<input required maxLength={80} value={draft.sku} onChange={e=>setDraft({...draft,sku:e.target.value})} placeholder="e.g. WIRE-001"/></label>
+        <label>Category<input maxLength={100} value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})} placeholder="Electrical"/></label>
+        <label>Unit<input maxLength={20} value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})} placeholder="pcs, box, kg, roll"/></label>
+        <label>Purchase price (₹) *<input required type="number" min="0" step="0.01" value={draft.purchasePrice} onChange={e=>setDraft({...draft,purchasePrice:e.target.value})}/></label>
+        <label>Selling price (₹) *<input required type="number" min="0" step="0.01" value={draft.sellingPrice} onChange={e=>setDraft({...draft,sellingPrice:e.target.value})}/></label>
+        <label>Available stock *<input required type="number" min="0" step="1" value={draft.stockQuantity} onChange={e=>setDraft({...draft,stockQuantity:e.target.value})}/></label>
+        <label>Low stock alert at *<input required type="number" min="0" step="1" value={draft.lowStockThreshold} onChange={e=>setDraft({...draft,lowStockThreshold:e.target.value})}/></label>
+      </div>
+      <div className="form-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>{busy?'Saving...':editing?'Update product':'Save product'}</button></div>
+    </form>}
+    <div className="customer-summary"><div><b>{products.length}</b><span> {products.length===1?'product':'products'}{lowCount>0&&<em className="low-stock-note"> · {lowCount} need restocking</em>}</span></div><button className="icon-button" onClick={()=>void load()} aria-label="Refresh products"><RefreshCw size={16}/></button></div>
+    <div className="panel customer-table-wrap">
+      {busy&&products.length===0?<div className="customer-empty">Loading inventory...</div>:products.length===0?<div className="customer-empty"><Package size={32}/><b>{search?'No matching products':'Your inventory is empty'}</b><span>{search?'Try another product name.':'Add your first product to start tracking stock and prices.'}</span>{!search&&<button className="primary" onClick={()=>setShowForm(true)}><Plus size={16}/> Add first product</button>}</div>:
+      <div className="table-scroll"><table className="customer-table product-table"><thead><tr><th>Product</th><th>SKU</th><th>Purchase</th><th>Selling</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {products.map(p=><tr key={p.id}><td><b>{p.productName}</b><small>{p.category||'Uncategorised'}</small></td><td>{p.sku}</td><td>{money(p.purchasePrice)}</td><td>{money(p.sellingPrice)}</td><td><b>{p.stockQuantity} {p.unit||'units'}</b><small>Alert at {p.lowStockThreshold}</small></td><td>{p.lowStock?<span className="stock-badge warning"><AlertTriangle size={12}/> Low stock</span>:<span className="stock-badge">In stock</span>}</td><td><div className="row-actions"><button className="icon-button" onClick={()=>edit(p)} aria-label={`Edit ${p.productName}`}><Pencil size={16}/></button><button className="icon-button danger" onClick={()=>void remove(p)} aria-label={`Delete ${p.productName}`}><Trash2 size={16}/></button></div></td></tr>)}
+      </tbody></table></div>}
+    </div>
+  </section>;
+}
