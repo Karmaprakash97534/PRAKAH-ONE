@@ -147,6 +147,10 @@ export default function SalesPage() {
       <p className="muted">The server checks stock and calculates the final amount. An unsuccessful sale will not change inventory.</p>
       <div className="form-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>{busy?'Creating…':'Create invoice'}</button></div>
     </form>}
+    <div className="panel outstanding-panel">
+      <div className="outstanding-heading"><div><h2>Customer outstanding</h2><p className="muted">Unpaid and partially paid invoices.</p></div><strong>{money(sales.reduce((sum,sale)=>sum+sale.balanceDue,0))}</strong></div>
+      {sales.filter(sale=>sale.balanceDue>0).length===0?<p className="muted">No outstanding balances. All invoices are paid.</p>:<div className="table-scroll"><table className="customer-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Invoice total</th><th>Received</th><th>Balance due</th></tr></thead><tbody>{sales.filter(sale=>sale.balanceDue>0).map(sale=><tr key={sale.id}><td><button className="invoice-link" onClick={()=>void openInvoice(sale.id)}>{sale.invoiceNumber}</button></td><td>{sale.customerName}</td><td>{money(sale.total)}</td><td>{money(sale.amountPaid)}</td><td><b>{money(sale.balanceDue)}</b></td></tr>)}</tbody></table></div>}
+    </div>
     <div className="customer-summary"><div><b>{sales.length}</b><span> invoices</span></div><button className="icon-button" onClick={()=>void load()} aria-label="Refresh sales"><RefreshCw size={16}/></button></div>
     <div className="panel customer-table-wrap">
       {busy&&sales.length===0?<div className="customer-empty">Loading invoices…</div>:sales.length===0?<div className="customer-empty"><Receipt size={32}/><b>No sales recorded yet</b><span>Create your first invoice to track revenue and update inventory.</span><button className="primary" onClick={()=>setShowForm(true)}><Plus size={16}/> Create first sale</button></div>:
