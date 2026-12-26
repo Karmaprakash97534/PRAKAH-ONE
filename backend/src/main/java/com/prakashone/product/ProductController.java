@@ -74,8 +74,9 @@ public class ProductController {
         String sku = request.sku().trim();
         if (!product.getSku().equalsIgnoreCase(sku) && products.existsByOwnerUserIdAndSkuIgnoreCase(ownerId, sku))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A product with this SKU already exists.");
+        // Keep stock changes on the audited stock-adjustment endpoint so every movement is recorded.
         product.update(sku, request.productName().trim(), clean(request.category()), clean(request.unit()),
-            request.purchasePrice(), request.sellingPrice(), request.stockQuantity(), request.lowStockThreshold());
+            request.purchasePrice(), request.sellingPrice(), product.getStockQuantity(), request.lowStockThreshold());
         return ProductResponse.from(products.save(product));
     }
 
