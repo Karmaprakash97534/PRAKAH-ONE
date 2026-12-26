@@ -118,3 +118,5 @@ ALTER TABLE sales ADD COLUMN IF NOT EXISTS igst_amount NUMERIC(12,2) NOT NULL DE
 -- Payment tracking totals on each invoice.
 ALTER TABLE sales ADD COLUMN IF NOT EXISTS amount_paid NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (amount_paid >= 0);
 ALTER TABLE sales ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'UNPAID';
+
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS last_payment_method VARCHAR(20);
