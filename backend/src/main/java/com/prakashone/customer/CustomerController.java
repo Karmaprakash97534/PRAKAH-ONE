@@ -40,7 +40,7 @@ public class CustomerController {
 
     @GetMapping
     public List<CustomerResponse> list(@RequestParam(required = false) String search, Authentication auth) {
-        Long ownerId = currentUser(auth).getId();
+        Long ownerId = currentUser(auth).getTenantOwnerId();
         List<Customer> result = search == null || search.isBlank()
             ? customers.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId)
             : customers.findAllByOwnerUserIdAndCustomerNameContainingIgnoreCaseOrderByCreatedAtDesc(ownerId, search.trim());
@@ -51,14 +51,14 @@ public class CustomerController {
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerResponse create(@Valid @RequestBody CustomerRequest request, Authentication auth) {
         AppUser owner = currentUser(auth);
-        Customer saved = customers.save(new Customer(owner.getId(), request.customerName().trim(),
+        Customer saved = customers.save(new Customer(owner.getTenantOwnerId(), request.customerName().trim(),
             clean(request.email()), clean(request.phone()), clean(request.address())));
         return CustomerResponse.from(saved);
     }
 
     @PutMapping("/{id}")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody CustomerRequest request, Authentication auth) {
-        Customer customer = ownedCustomer(id, currentUser(auth).getId());
+        Customer customer = ownedCustomer(id, currentUser(auth).getTenantOwnerId());
         customer.update(request.customerName().trim(), clean(request.email()), clean(request.phone()), clean(request.address()));
         return CustomerResponse.from(customers.save(customer));
     }
@@ -66,7 +66,7 @@ public class CustomerController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
-        customers.delete(ownedCustomer(id, currentUser(auth).getId()));
+        customers.delete(ownedCustomer(id, currentUser(auth).getTenantOwnerId()));
     }
 
     private AppUser currentUser(Authentication auth) {
