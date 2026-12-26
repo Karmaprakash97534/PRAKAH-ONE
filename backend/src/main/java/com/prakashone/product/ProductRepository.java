@@ -1,0 +1,12 @@
+package com.prakashone.product;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.Optional;
+
+public interface ProductRepository extends JpaRepository<Product, Long> {
+    List<Product> findAllByOwnerUserIdOrderByCreatedAtDesc(Long ownerUserId);
+    List<Product> findAllByOwnerUserIdAndProductNameContainingIgnoreCaseOrderByCreatedAtDesc(Long ownerUserId, String name);
+    Optional<Product> findByIdAndOwnerUserId(Long id, Long ownerUserId);
+    boolean existsByOwnerUserIdAndSkuIgnoreCase(Long ownerUserId, String sku);
+}
