@@ -11,6 +11,7 @@ import com.prakashone.product.ProductRepository;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +21,7 @@ import java.time.*;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyRole('OWNER','ADMIN')")
 @RequestMapping("/api/reports")
 public class ProfitLossController {
     private final AppUserRepository users;
@@ -68,7 +70,7 @@ public class ProfitLossController {
     @Transactional(readOnly=true)
     public InventoryValuationResponse getInventoryValuation(Authentication auth) {
         Long ownerId=users.findByEmailIgnoreCase(auth.getName())
-            .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found.")).getId();
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found.")).getTenantOwnerId();
         List<Product> rows=products.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId);
         long units=rows.stream().mapToLong(p->p.getStockQuantity()==null?0:p.getStockQuantity()).sum();
         long low=rows.stream().filter(p->p.getStockQuantity()!=null&&p.getLowStockThreshold()!=null
