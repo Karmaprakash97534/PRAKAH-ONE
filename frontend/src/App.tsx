@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import CustomersPage from './CustomersPage';
 import ProductsPage from './ProductsPage';
 import SalesPage from './SalesPage';
@@ -6,6 +6,7 @@ import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, 
 
 type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales';
 type AuthMode = 'login' | 'register';
+type DashboardData = { customerCount:number; productCount:number; invoiceCount:number; lowStockCount:number; unitsInStock:number; monthToDateSales:number; recentSales:{id:number;invoiceNumber:string;customerName:string;total:number;createdAt:string;status:string}[] };
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 const nav: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -31,6 +32,17 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [signedIn, setSignedIn] = useState(Boolean(sessionStorage.getItem('prakash_one_token')));
   const [menu, setMenu] = useState(false);
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [dashboardError, setDashboardError] = useState('');
+
+  useEffect(() => {
+    if (!signedIn) return;
+    const token = sessionStorage.getItem('prakash_one_token');
+    fetch(API_BASE + '/api/dashboard', { headers: { Authorization: 'Bearer ' + token } })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Dashboard could not be loaded.'); return data as DashboardData; })
+      .then(setDashboardData)
+      .catch(error => setDashboardError(error instanceof Error ? error.message : 'Dashboard could not be loaded.'));
+  }, [signedIn]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,6 +93,13 @@ export default function App() {
   </form></main>;
 
   const current = nav.find(n => n.label === page)!;
+  const money = (amount:number) => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:2 }).format(amount);
+  const dashboardStats = [
+    { label:'Sales this month', value:money(dashboardData?.monthToDateSales ?? 0), icon:ShoppingCart, note:'Month-to-date completed sales' },
+    { label:'Customers', value:String(dashboardData?.customerCount ?? 0), icon:Users, note:'Customers in your account' },
+    { label:'Products', value:String(dashboardData?.productCount ?? 0), icon:Package, note:(dashboardData?.unitsInStock ?? 0) + ' units in stock' },
+    { label:'Invoices', value:String(dashboardData?.invoiceCount ?? 0), icon:Activity, note:(dashboardData?.lowStockCount ?? 0) + ' products low on stock' },
+  ];
   return <div className="shell">
     <aside className={menu ? 'sidebar open' : 'sidebar'}>
       <div className="brand"><div className="logo mini">P<span>1</span></div><b>Prakash One</b><button className="close mobile" onClick={() => setMenu(false)}><X size={18}/></button></div>
