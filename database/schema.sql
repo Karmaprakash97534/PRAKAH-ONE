@@ -153,7 +153,8 @@ CREATE INDEX IF NOT EXISTS idx_expenses_owner_date
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS tenant_owner_id BIGINT;
 ALTER TABLE app_users ADD COLUMN IF NOT EXISTS account_role VARCHAR(20) NOT NULL DEFAULT 'OWNER';
 UPDATE app_users SET tenant_owner_id = id WHERE tenant_owner_id IS NULL;
-ALTER TABLE app_users ALTER COLUMN tenant_owner_id SET NOT NULL;
+-- Keep nullable during the first owner insert; AuthController fills it immediately after the generated ID is available.
+ALTER TABLE app_users ALTER COLUMN tenant_owner_id DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_app_users_tenant_owner ON app_users(tenant_owner_id);
 
 -- Team invitations store only SHA-256 token hashes; raw tokens are returned once.
