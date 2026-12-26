@@ -36,7 +36,7 @@ public class StockAdjustmentController {
     @PostMapping("/{id}/stock-adjustments")
     @Transactional
     public MovementResponse adjust(@PathVariable Long id, @Valid @RequestBody AdjustmentRequest request, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         Product product=ownedProductForUpdate(id,ownerId);
         int change=request.quantityChange();
         if(change==0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Quantity change cannot be zero.");
@@ -53,7 +53,7 @@ public class StockAdjustmentController {
 
     @GetMapping("/{id}/stock-movements")
     public List<MovementResponse> history(@PathVariable Long id, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         ownedProduct(id,ownerId);
         return movements.findAllByOwnerUserIdAndProductIdOrderByCreatedAtDesc(ownerId,id)
             .stream().map(MovementResponse::from).toList();
