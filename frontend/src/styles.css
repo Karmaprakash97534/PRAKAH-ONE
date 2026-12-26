@@ -22,3 +22,13 @@
 .sale-total b{font-size:20px;color:#1e355a}
 .sales-table{min-width:760px}
 @media(max-width:680px){.sale-line{grid-template-columns:1fr 90px;gap:10px}.sale-line-price{padding:0}.sale-line .icon-button{justify-self:end}.sale-line label:first-child{grid-column:1/-1}}
+
+
+/* Live dashboard recent invoice list */
+.recent-sales{display:grid;gap:0;margin-top:18px}
+.recent-sale{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #edf0f5}
+.recent-sale:last-child{border-bottom:0}
+.recent-sale>div{display:grid;gap:5px;min-width:0}
+.recent-sale b{font-size:12px;color:#26344b}
+.recent-sale small{font-size:10px;color:#8290a6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-sale strong{font-size:13px;color:#1e355a;white-space:nowrap}
