@@ -42,18 +42,15 @@ public class DashboardController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account not found."));
         Long ownerId=user.getId();
         List<Product> productRows=products.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId);
-        List<Sale> saleRows=sales.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId);
         Instant monthStart=LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-        BigDecimal monthSales=saleRows.stream()
-            .filter(s -> s.getCreatedAt()!=null && !s.getCreatedAt().isBefore(monthStart))
-            .map(Sale::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal monthSales=sales.sumTotalSince(ownerId,monthStart);
         long lowStock=productRows.stream()
             .filter(p -> p.getStockQuantity()<=p.getLowStockThreshold()).count();
         long units=productRows.stream().mapToLong(Product::getStockQuantity).sum();
-        List<RecentSale> recent=saleRows.stream().limit(5)
+        List<RecentSale> recent=sales.findTop5ByOwnerUserIdOrderByCreatedAtDesc(ownerId).stream()
             .map(s -> new RecentSale(s.getId(),s.getInvoiceNumber(),s.getCustomerName(),s.getTotal(),s.getCreatedAt(),s.getStatus()))
             .toList();
-        return new DashboardResponse(customers.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId).size(),
-            productRows.size(), saleRows.size(), lowStock, units, monthSales, recent);
+        return new DashboardResponse(customers.countByOwnerUserId(ownerId),
+            products.countByOwnerUserId(ownerId), sales.countByOwnerUserId(ownerId), lowStock, units, monthSales, recent);
     }
 }
