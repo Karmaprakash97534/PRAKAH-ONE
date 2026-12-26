@@ -5,7 +5,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 type Customer = { id:number; customerName:string };
 type Product = { id:number; sku:string; productName:string; sellingPrice:number; stockQuantity:number; unit:string|null };
 type SaleItem = { productId:number; sku:string; productName:string; quantity:number; unitPrice:number; lineTotal:number };
-type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; taxRate:number; supplyType:string; cgstAmount:number; sgstAmount:number; igstAmount:number; total:number; status:string; createdAt:string; items:SaleItem[] };
+type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; taxRate:number; supplyType:string; cgstAmount:number; sgstAmount:number; igstAmount:number; total:number; amountPaid:number; balanceDue:number; paymentStatus:string; status:string; createdAt:string; items:SaleItem[] };
 type BusinessProfile = { businessName:string; ownerName:string; email:string; phone:string|null; address:string|null; gstin:string|null };
 type DraftLine = { productId:string; quantity:string };
 
@@ -23,6 +23,8 @@ export default function SalesPage() {
   const [selectedSale,setSelectedSale]=useState<Sale|null>(null);
   const [businessProfile,setBusinessProfile]=useState<BusinessProfile|null>(null);
   const [invoiceBusy,setInvoiceBusy]=useState(false);
+  const [paymentAmount,setPaymentAmount]=useState('');
+  const [paymentMethod,setPaymentMethod]=useState('UPI');
 
   const request=useCallback(async(path:string,options:RequestInit={})=>{
     const token=sessionStorage.getItem('prakash_one_token');
@@ -64,6 +66,18 @@ export default function SalesPage() {
   },0);
   const estimatedTax=supplyType==='NONE'?0:Math.round(estimated*Number(taxRate))/100;
 
+  async function recordPayment(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!selectedSale)return;
+    const amount=Number(paymentAmount);
+    if(!Number.isFinite(amount)||amount<=0){setError('Enter a valid payment amount.');return;}
+    setInvoiceBusy(true);setError('');
+    try{
+      const updated=await request('/api/sales/'+selectedSale.id+'/payments',{method:'POST',body:JSON.stringify({amount,method:paymentMethod})});
+      setSelectedSale(updated as Sale);setPaymentAmount('');await load();
+    }catch(e){setError(e instanceof Error?e.message:'Unable to record payment.');}
+    finally{setInvoiceBusy(false);}
+  }
+
   async function createSale(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setError('');
     const items=lines.filter(line=>line.productId).map(line=>({productId:Number(line.productId),quantity:Number(line.quantity)}));
@@ -81,11 +95,14 @@ export default function SalesPage() {
   if(selectedSale){
     return <section className="customer-page">
       <div className="customer-toolbar invoice-toolbar"><button className="secondary" onClick={()=>setSelectedSale(null)}>← Back to invoices</button><button className="primary" onClick={()=>window.print()}>Print / Save as PDF</button></div>
+      {error&&<p className="customer-error" role="alert">{error}</p>}
       <article className="panel invoice-print-view">
         <div className="invoice-heading"><div><div className="logo">P<span>1</span></div><h1>{businessProfile?.businessName||'Prakash One'}</h1><p className="muted">{businessProfile?.ownerName||'Business management'}</p>{businessProfile?.phone&&<p className="muted">Phone: {businessProfile.phone}</p>}{businessProfile?.email&&<p className="muted">{businessProfile.email}</p>}{businessProfile?.gstin&&<p className="muted">GSTIN: {businessProfile.gstin}</p>}{businessProfile?.address&&<p className="muted">{businessProfile.address}</p>}</div><div className="invoice-title"><span>SALES INVOICE</span><h2>{selectedSale.invoiceNumber}</h2><small>{new Date(selectedSale.createdAt).toLocaleString('en-IN')}</small></div></div>
         <div className="invoice-parties"><div><small>BILL TO</small><b>{selectedSale.customerName}</b></div><div><small>INVOICE STATUS</small><b>{selectedSale.status}</b></div></div>
         <div className="table-scroll"><table className="customer-table invoice-items"><thead><tr><th>#</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selectedSale.items.map((item,index)=><tr key={`${item.productId}-${index}`}><td>{index+1}</td><td><b>{item.productName}</b></td><td>{item.sku}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td><b>{money(item.lineTotal)}</b></td></tr>)}</tbody></table></div>
         <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b>{selectedSale.supplyType==='INTRA'?<><span>CGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.cgstAmount)}</b><span>SGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.sgstAmount)}</b></>:selectedSale.supplyType==='INTER'?<><span>IGST ({selectedSale.taxRate}%)</span><b>{money(selectedSale.igstAmount)}</b></>:null}<span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
+        <div className="invoice-payment-summary"><span>Payment status</span><b>{selectedSale.paymentStatus.replace("_"," ")}</b><span>Received</span><b>{money(selectedSale.amountPaid)}</b><span>Balance due</span><strong>{money(selectedSale.balanceDue)}</strong></div>
+        {selectedSale.balanceDue>0&&<form className="invoice-payment-form no-print" onSubmit={recordPayment}><h3>Record a payment</h3><label>Amount received<input type="number" min="0.01" max={selectedSale.balanceDue} step="0.01" required value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)} /></label><label>Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select></label><button className="primary" disabled={invoiceBusy}>{invoiceBusy?"Saving…":"Record payment"}</button></form>}
         <p className="invoice-thanks">Thank you for your business.</p>
       </article>
     </section>;
