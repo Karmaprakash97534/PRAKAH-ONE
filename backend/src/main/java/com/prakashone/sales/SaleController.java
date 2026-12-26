@@ -89,7 +89,7 @@ public class SaleController {
         Set<BigDecimal> allowedRates=Set.of(new BigDecimal("0"),new BigDecimal("5"),new BigDecimal("12"),new BigDecimal("18"),new BigDecimal("28"));
         if(!Set.of("NONE","INTRA","INTER").contains(supplyType))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Supply type must be NONE, INTRA or INTER.");
-        if(!allowedRates.contains(taxRate))
+        if(allowedRates.stream().noneMatch(rate -> rate.compareTo(taxRate)==0))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"GST rate must be 0, 5, 12, 18 or 28 percent.");
         if(supplyType.equals("NONE") && taxRate.compareTo(BigDecimal.ZERO)!=0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a supply type to apply GST.");
