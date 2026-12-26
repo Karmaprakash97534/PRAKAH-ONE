@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 
 @RestController
+@PreAuthorize("hasAnyRole('OWNER','ADMIN')")
 @RequestMapping("/api/products")
 public class StockAdjustmentController {
     private final ProductRepository products;
