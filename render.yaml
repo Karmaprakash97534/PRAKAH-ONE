@@ -1,0 +1,29 @@
+databases:
+  - name: prakash-one-db
+    databaseName: prakash_one
+    user: prakash_one_user
+    plan: free
+
+services:
+  - type: web
+    name: prakash-one-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        fromDatabase:
+          name: prakash-one-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: prakash-one-db
+          property: password
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
