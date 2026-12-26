@@ -67,3 +67,5 @@
   .invoice-title{text-align:left}
   .invoice-toolbar{flex-direction:row}
 }
+
+.settings-intro{display:flex;align-items:center;gap:14px;color:#5276b1}.settings-intro h2{color:#26344b}.settings-address{grid-column:1/-1}.form-grid textarea{width:100%;border:1px solid #dfe5ee;border-radius:8px;padding:11px;font:inherit;font-size:12px;resize:vertical}.settings-success{background:#edf8f0;color:#28764b;border:1px solid #d3ebda;border-radius:8px;padding:11px;font-size:11px}
