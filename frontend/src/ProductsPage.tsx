@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Trash2, X, Package, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, X, Package, RefreshCw, AlertTriangle, ArrowDownUp } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 type Product = { id:number; sku:string; productName:string; category:string|null; unit:string|null; purchasePrice:number; sellingPrice:number; stockQuantity:number; lowStockThreshold:number; lowStock:boolean; createdAt:string };
@@ -14,6 +14,9 @@ export default function ProductsPage() {
   const [showForm,setShowForm] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
+  const [stockProduct,setStockProduct] = useState<Product|null>(null);
+  const [stockChange,setStockChange] = useState('');
+  const [stockNote,setStockNote] = useState('');
 
   const request = useCallback(async (path:string, options:RequestInit={}) => {
     const token=sessionStorage.getItem('prakash_one_token');
@@ -47,6 +50,15 @@ export default function ProductsPage() {
     catch(e){setError(e instanceof Error?e.message:'Unable to save product.');}
     finally{setBusy(false);}
   }
+  async function adjustStock(event:FormEvent<HTMLFormElement>){
+    event.preventDefault(); if(!stockProduct)return;
+    const quantityChange=Number(stockChange);
+    if(!Number.isInteger(quantityChange)||quantityChange===0){setError('Enter a non-zero whole number. Use a negative number for stock out.');return;}
+    setBusy(true);setError('');
+    try{await request(`/api/products/${stockProduct.id}/stock-adjustments`,{method:'POST',body:JSON.stringify({quantityChange,note:stockNote})});setStockProduct(null);setStockChange('');setStockNote('');await load();}
+    catch(e){setError(e instanceof Error?e.message:'Unable to adjust stock.');}
+    finally{setBusy(false);}
+  }
   async function remove(product:Product){
     if(!window.confirm(`Delete ${product.productName}?`))return;
     setBusy(true);setError('');
@@ -69,6 +81,11 @@ export default function ProductsPage() {
       <div className="panel"><span>Low stock items</span><b className={lowCount?'low-number':''}>{lowCount}</b></div>
       <div className="panel"><span>Units in stock</span><b>{products.reduce((sum,p)=>sum+p.stockQuantity,0)}</b></div>
     </div>
+    {stockProduct&&<form className="customer-form panel" onSubmit={adjustStock}>
+      <div className="form-title"><div><h2>Adjust stock: {stockProduct.productName}</h2><p className="muted">Current stock: {stockProduct.stockQuantity} {stockProduct.unit||'units'}. Add stock with a positive number or remove stock with a negative number.</p></div><button type="button" className="icon-button" onClick={()=>setStockProduct(null)} aria-label="Close stock adjustment"><X size={18}/></button></div>
+      <div className="form-grid"><label>Quantity change *<input required type="number" step="1" value={stockChange} onChange={e=>setStockChange(e.target.value)} placeholder="e.g. 10 or -2"/></label><label>Reason / note<input maxLength={240} value={stockNote} onChange={e=>setStockNote(e.target.value)} placeholder="Purchase, damaged, correction..."/></label></div>
+      <div className="form-actions"><button type="button" className="secondary" onClick={()=>setStockProduct(null)}>Cancel</button><button className="primary" disabled={busy}>{busy?'Updating...':'Update stock'}</button></div>
+    </form>}
     {showForm&&<form className="customer-form panel" onSubmit={save}>
       <div className="form-title"><div><h2>{editing?'Edit product':'Add product to inventory'}</h2><p className="muted">Add prices and current stock quantity.</p></div><button type="button" className="icon-button" onClick={close} aria-label="Close form"><X size={18}/></button></div>
       <div className="form-grid">
@@ -87,7 +104,7 @@ export default function ProductsPage() {
     <div className="panel customer-table-wrap">
       {busy&&products.length===0?<div className="customer-empty">Loading inventory...</div>:products.length===0?<div className="customer-empty"><Package size={32}/><b>{search?'No matching products':'Your inventory is empty'}</b><span>{search?'Try another product name.':'Add your first product to start tracking stock and prices.'}</span>{!search&&<button className="primary" onClick={()=>setShowForm(true)}><Plus size={16}/> Add first product</button>}</div>:
       <div className="table-scroll"><table className="customer-table product-table"><thead><tr><th>Product</th><th>SKU</th><th>Purchase</th><th>Selling</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {products.map(p=><tr key={p.id}><td><b>{p.productName}</b><small>{p.category||'Uncategorised'}</small></td><td>{p.sku}</td><td>{money(p.purchasePrice)}</td><td>{money(p.sellingPrice)}</td><td><b>{p.stockQuantity} {p.unit||'units'}</b><small>Alert at {p.lowStockThreshold}</small></td><td>{p.lowStock?<span className="stock-badge warning"><AlertTriangle size={12}/> Low stock</span>:<span className="stock-badge">In stock</span>}</td><td><div className="row-actions"><button className="icon-button" onClick={()=>edit(p)} aria-label={`Edit ${p.productName}`}><Pencil size={16}/></button><button className="icon-button danger" onClick={()=>void remove(p)} aria-label={`Delete ${p.productName}`}><Trash2 size={16}/></button></div></td></tr>)}
+        {products.map(p=><tr key={p.id}><td><b>{p.productName}</b><small>{p.category||'Uncategorised'}</small></td><td>{p.sku}</td><td>{money(p.purchasePrice)}</td><td>{money(p.sellingPrice)}</td><td><b>{p.stockQuantity} {p.unit||'units'}</b><small>Alert at {p.lowStockThreshold}</small></td><td>{p.lowStock?<span className="stock-badge warning"><AlertTriangle size={12}/> Low stock</span>:<span className="stock-badge">In stock</span>}</td><td><div className="row-actions"><button className="icon-button" onClick={()=>{setStockProduct(p);setStockChange('');setStockNote('');}} aria-label={`Adjust stock for ${p.productName}`} title="Adjust stock"><ArrowDownUp size={16}/></button><button className="icon-button" onClick={()=>edit(p)} aria-label={`Edit ${p.productName}`}><Pencil size={16}/></button><button className="icon-button danger" onClick={()=>void remove(p)} aria-label={`Delete ${p.productName}`}><Trash2 size={16}/></button></div></td></tr>)}
       </tbody></table></div>}
     </div>
   </section>;
