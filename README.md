@@ -2,56 +2,58 @@
 
 **One Platform. Every Business.**
 
-Prakash One is a proposed business management SaaS platform for small and medium businesses, starting with Indian retailers, electrical and lighting shops, wholesalers, and suppliers.
-
-## Product vision
-
-Help small businesses manage customers, products, inventory, quotations, orders, and invoices from one simple workspace.
+Prakash One is a business management SaaS for small and medium businesses, starting with Indian retailers, electrical and lighting shops, wholesalers, and suppliers.
 
 ## MVP scope
 
-- Business registration and profile setup
-- Secure sign-in and role-based access
+- Business owner registration and secure sign-in
 - Customer management
-- Product catalogue and SKU management
-- Inventory tracking and low-stock indicators
-- Quotations and sales orders
-- PDF invoice generation
+- Product catalogue and inventory tracking
+- Quotations, sales orders, and invoices
 - Basic sales and inventory reports
 
-## Proposed technology
+## Technology
 
-- Frontend: React + TypeScript
-- Backend: Java + Spring Boot
+- Frontend: React, TypeScript, Vite
+- Backend: Java 17+, Spring Boot 3.4.2, Spring Security, JWT
 - Database: PostgreSQL
-- API: REST / OpenAPI
-- Testing: JUnit, Postman, Playwright
-- Delivery: GitHub Actions and Docker
-
-Technology choices may be refined during implementation.
+- API: REST
+- Quality: Maven build and GitHub Actions CI
 
 ## Repository layout
 
 ```text
-frontend/       Web application
-backend/        Spring Boot API
-database/       Database migrations and seed data
+frontend/       React web application
+backend/        Spring Boot REST API
+database/       PostgreSQL schema
 docs/           Requirements, architecture and roadmap
-testing/        Test plans and automation
+.github/        CI workflows
 ```
 
-## Development principles
+## Implemented in this repository
 
-- Build for real customer problems, not feature count.
-- Keep each business's data isolated (multi-tenancy).
-- Never commit passwords, API keys, tokens, or customer data.
-- Add automated tests and documentation as features are built.
-- Start with a modular monolith; split services only when justified.
+- Responsive dashboard shell and workspace navigation
+- Business owner registration and sign-in API
+- BCrypt password hashing and JWT bearer authentication
+- Protected `GET /api/auth/me` profile endpoint
+- PostgreSQL schema for application user accounts
+- Frontend registration/login form connected to the API
+- GitHub Actions builds for backend and frontend
 
-## Current status
+## Local development
 
-Planning and product specification. No production-ready functionality is claimed yet.
+See [backend setup and API instructions](backend/README.md). For the frontend:
 
-## License
+```cmd
+cd frontend
+npm install
+npm run dev
+```
 
-License to be selected before public commercial distribution.
+Set `VITE_API_BASE_URL` to the Spring Boot API URL if it is not `http://localhost:8080`.
+
+## Security and release status
+
+This is an MVP development project, not a production-ready SaaS. Tenant-scoped data authorization, email verification, password reset, refresh-token rotation/revocation, rate limiting, production CORS/HTTPS, and end-to-end security tests are still required before real customer data is used.
+
+Never commit passwords, signing keys, API tokens, or customer data.
