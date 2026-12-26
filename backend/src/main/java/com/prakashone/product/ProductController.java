@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
@@ -52,6 +53,7 @@ public class ProductController {
         return rows.stream().map(ProductResponse::from).toList();
     }
 
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest request, Authentication auth) {
@@ -64,6 +66,7 @@ public class ProductController {
             request.stockQuantity(), request.lowStockThreshold())));
     }
 
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     @PutMapping("/{id}")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request, Authentication auth) {
         Long ownerId = currentUser(auth).getTenantOwnerId();
@@ -76,6 +79,7 @@ public class ProductController {
         return ProductResponse.from(products.save(product));
     }
 
+    @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
