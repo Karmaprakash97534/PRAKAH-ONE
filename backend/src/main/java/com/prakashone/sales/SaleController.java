@@ -56,21 +56,21 @@ public class SaleController {
     @GetMapping
     @Transactional(readOnly = true)
     public List<SaleResponse> list(Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         return sales.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId).stream().map(SaleResponse::from).toList();
     }
 
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     public SaleResponse get(@PathVariable Long id, Authentication auth) {
-        return SaleResponse.from(ownedSale(id, currentUser(auth).getId()));
+        return SaleResponse.from(ownedSale(id, currentUser(auth).getTenantOwnerId()));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public SaleResponse create(@Valid @RequestBody CreateSaleRequest request, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         Customer customer=null;
         if(request.customerId()!=null) customer=customers.findByIdAndOwnerUserId(request.customerId(), ownerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found."));
@@ -133,7 +133,7 @@ public class SaleController {
     @GetMapping("/{id}/payments")
     @Transactional(readOnly = true)
     public List<PaymentResponse> paymentHistory(@PathVariable Long id, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         ownedSale(id,ownerId);
         return payments.findAllBySaleIdAndOwnerUserIdOrderByReceivedAtDesc(id,ownerId)
             .stream().map(PaymentResponse::from).toList();
@@ -142,7 +142,7 @@ public class SaleController {
     @PostMapping("/{id}/payments")
     @Transactional
     public SaleResponse recordPayment(@PathVariable Long id, @Valid @RequestBody PaymentRequest request, Authentication auth) {
-        Long ownerId=currentUser(auth).getId();
+        Long ownerId=currentUser(auth).getTenantOwnerId();
         Sale sale=sales.findOwnedForUpdate(id,ownerId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Invoice not found."));
         String method=request.method().trim().toUpperCase(Locale.ROOT);
