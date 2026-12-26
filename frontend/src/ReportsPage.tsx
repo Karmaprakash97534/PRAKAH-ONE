@@ -28,7 +28,12 @@ export default function ReportsPage(){
    ['SGST collected',report.sgstCollected],
    ['IGST collected',report.igstCollected],
    ['Invoice count',report.invoiceCount],
-   ['Expense count',report.expenseCount]
+   ['Expense count',report.expenseCount],
+   ['Customer sales rows',customers.length],
+   ['Inventory purchase value',inventory?.purchaseValue??0],
+   ['Inventory retail value',inventory?.retailValue??0],
+   ['Potential inventory margin',inventory?.potentialMargin??0],
+   ...customers.map(row=>['Customer: '+row.customerName+' | invoices: '+row.invoiceCount+' | received: '+row.received+' | due: '+row.outstanding,row.sales])
   ];
   const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
   const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
