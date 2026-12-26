@@ -17,6 +17,8 @@ export default function SalesPage() {
   const [showForm,setShowForm]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
+  const [selectedSale,setSelectedSale]=useState<Sale|null>(null);
+  const [invoiceBusy,setInvoiceBusy]=useState(false);
 
   const request=useCallback(async(path:string,options:RequestInit={})=>{
     const token=sessionStorage.getItem('prakash_one_token');
@@ -39,6 +41,12 @@ export default function SalesPage() {
   useEffect(()=>{void load();},[load]);
 
   function close(){setShowForm(false);setCustomerId('');setLines([{productId:'',quantity:'1'}]);}
+  async function openInvoice(id:number){
+    setInvoiceBusy(true);setError('');
+    try{setSelectedSale(await request(`/api/sales/${id}`) as Sale);}
+    catch(e){setError(e instanceof Error?e.message:'Unable to load invoice details.');}
+    finally{setInvoiceBusy(false);}
+  }
   function updateLine(index:number,patch:Partial<DraftLine>){
     setLines(old=>old.map((line,i)=>i===index?{...line,...patch}:line));
   }
@@ -62,12 +70,26 @@ export default function SalesPage() {
     finally{setBusy(false);}
   }
 
+  if(selectedSale){
+    return <section className="customer-page">
+      <div className="customer-toolbar invoice-toolbar"><button className="secondary" onClick={()=>setSelectedSale(null)}>← Back to invoices</button><button className="primary" onClick={()=>window.print()}>Print / Save as PDF</button></div>
+      <article className="panel invoice-print-view">
+        <div className="invoice-heading"><div><div className="logo">P<span>1</span></div><h1>Prakash One</h1><p className="muted">Business management, simplified</p></div><div className="invoice-title"><span>SALES INVOICE</span><h2>{selectedSale.invoiceNumber}</h2><small>{new Date(selectedSale.createdAt).toLocaleString('en-IN')}</small></div></div>
+        <div className="invoice-parties"><div><small>BILL TO</small><b>{selectedSale.customerName}</b></div><div><small>INVOICE STATUS</small><b>{selectedSale.status}</b></div></div>
+        <div className="table-scroll"><table className="customer-table invoice-items"><thead><tr><th>#</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selectedSale.items.map((item,index)=><tr key={`${item.productId}-${index}`}><td>{index+1}</td><td><b>{item.productName}</b></td><td>{item.sku}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td><b>{money(item.lineTotal)}</b></td></tr>)}</tbody></table></div>
+        <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b><span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
+        <p className="invoice-thanks">Thank you for your business.</p>
+      </article>
+    </section>;
+  }
+
   return <section className="customer-page">
     <div className="customer-toolbar">
       <div className="muted">Create invoices and automatically deduct sold quantities from stock.</div>
       <button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/> New sale</button>
     </div>
     {error&&<p className="customer-error" role="alert">{error}</p>}
+    {invoiceBusy&&<p className="muted">Loading invoice details…</p>}
     {showForm&&<form className="customer-form panel" onSubmit={createSale}>
       <div className="form-title"><div><h2>Create sales invoice</h2><p className="muted">Prices are taken from your product catalogue.</p></div><button type="button" className="icon-button" onClick={close} aria-label="Close form"><X size={18}/></button></div>
       <label className="sale-customer-label">Customer (optional)
@@ -99,7 +121,7 @@ export default function SalesPage() {
     <div className="panel customer-table-wrap">
       {busy&&sales.length===0?<div className="customer-empty">Loading invoices…</div>:sales.length===0?<div className="customer-empty"><Receipt size={32}/><b>No sales recorded yet</b><span>Create your first invoice to track revenue and update inventory.</span><button className="primary" onClick={()=>setShowForm(true)}><Plus size={16}/> Create first sale</button></div>:
       <div className="table-scroll"><table className="customer-table sales-table"><thead><tr><th>Invoice</th><th>Customer</th><th>Items</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>
-        {sales.map(s=><tr key={s.id}><td><b>{s.invoiceNumber}</b><small>#{s.id}</small></td><td>{s.customerName}</td><td>{s.items.reduce((n,i)=>n+i.quantity,0)} units<small>{s.items.map(i=>i.productName).join(', ')}</small></td><td>{new Date(s.createdAt).toLocaleDateString('en-IN')}</td><td><b>{money(s.total)}</b></td><td><span className="stock-badge">{s.status}</span></td></tr>)}
+        {sales.map(s=><tr key={s.id}><td><button className="invoice-link" onClick={()=>void openInvoice(s.id)} disabled={invoiceBusy}><b>{s.invoiceNumber}</b></button><small>#{s.id}</small></td><td>{s.customerName}</td><td>{s.items.reduce((n,i)=>n+i.quantity,0)} units<small>{s.items.map(i=>i.productName).join(', ')}</small></td><td>{new Date(s.createdAt).toLocaleDateString('en-IN')}</td><td><b>{money(s.total)}</b></td><td><span className="stock-badge">{s.status}</span></td></tr>)}
       </tbody></table></div>}
     </div>
   </section>;
