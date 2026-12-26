@@ -8,6 +8,7 @@ Prakash One is a business management SaaS for small and medium businesses, start
 
 - Business owner registration and secure sign-in
 - Customer management (create, list, search, update, delete)
+- Products & stock register with SKU, pricing, stock levels and low-stock alerts
 - Product catalogue and inventory tracking (planned)
 - Quotations, sales orders, and invoices (planned)
 - Basic sales and inventory reports (planned)
@@ -37,7 +38,9 @@ docs/           Requirements, architecture, roadmap and module guides
 - BCrypt password hashing and JWT bearer authentication
 - Protected `GET /api/auth/me` profile endpoint
 - Authenticated customer CRUD API with per-account ownership checks
+- Authenticated product CRUD API with account-scoped SKU uniqueness and stock alerts
 - Customer management screen with add, search, edit and delete
+- Products & Stock screen with purchase/selling prices and low-stock status
 - PostgreSQL schema for accounts, businesses and customers
 - GitHub Actions builds for backend and frontend
 
@@ -53,7 +56,7 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to your Spring Boot API URL if it is not `http://localhost:8080`.
 
-See the [Customer Module API and verification guide](docs/CUSTOMER_MODULE.md).
+See the [Customer Module API and verification guide](docs/CUSTOMER_MODULE.md) and [Products & Stock Module guide](docs/PRODUCTS_MODULE.md).
 
 ## Release status
 
