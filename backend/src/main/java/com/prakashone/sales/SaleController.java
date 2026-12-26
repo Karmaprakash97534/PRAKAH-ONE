@@ -151,7 +151,9 @@ public class SaleController {
         if(request.amount().compareTo(sale.getBalanceDue())>0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Payment cannot exceed the outstanding balance.");
         sale.recordPayment(request.amount(),method);
-        return SaleResponse.from(sales.save(sale));
+        Sale saved = sales.save(sale);
+        payments.save(new SalePayment(ownerId, saved, request.amount(), method));
+        return SaleResponse.from(saved);
     }
 
     private AppUser currentUser(Authentication auth) {
