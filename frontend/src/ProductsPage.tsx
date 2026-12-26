@@ -109,7 +109,7 @@ export default function ProductsPage() {
         <label>Unit<input maxLength={20} value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})} placeholder="pcs, box, kg, roll"/></label>
         <label>Purchase price (₹) *<input required type="number" min="0" step="0.01" value={draft.purchasePrice} onChange={e=>setDraft({...draft,purchasePrice:e.target.value})}/></label>
         <label>Selling price (₹) *<input required type="number" min="0" step="0.01" value={draft.sellingPrice} onChange={e=>setDraft({...draft,sellingPrice:e.target.value})}/></label>
-        <label>Available stock *<input required type="number" min="0" step="1" value={draft.stockQuantity} onChange={e=>setDraft({...draft,stockQuantity:e.target.value})}/></label>
+        {editing===null ? <label>Opening stock *<input required type="number" min="0" step="1" value={draft.stockQuantity} onChange={e=>setDraft({...draft,stockQuantity:e.target.value})}/></label> : <div className="form-note" role="note"><b>Current stock: {draft.stockQuantity}</b><span>Stock is changed only through Adjust stock, so every increase or decrease is recorded in stock history.</span></div>}
         <label>Low stock alert at *<input required type="number" min="0" step="1" value={draft.lowStockThreshold} onChange={e=>setDraft({...draft,lowStockThreshold:e.target.value})}/></label>
       </div>
       <div className="form-actions"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>{busy?'Saving...':editing?'Update product':'Save product'}</button></div>
