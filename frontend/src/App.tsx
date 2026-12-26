@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import CustomersPage from './CustomersPage';
 import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, X } from 'lucide-react';
 
 type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales';
@@ -90,7 +91,7 @@ export default function App() {
       <header className="top"><button className="mobile menu-btn" onClick={() => setMenu(true)}><Menu size={20}/></button><span>Workspace / {page}</span><div className="top-right"><Search size={18}/><div className="avatar">P</div></div></header>
       <section className="content">
         <div className="heading"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>{page === 'Dashboard' ? 'Good evening 👋' : page}</h1><p className="muted">Here is what is happening with your business today.</p></div><button className="primary" onClick={() => setPage('Products & Stock')}><Boxes size={17}/> Explore products</button></div>
-        {page === 'Dashboard' ? <>
+        {page === 'Customers' ? <CustomersPage /> : page === 'Dashboard' ? <>
           <div className="stats">
             {stats.map(({label,value,icon:Icon}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>Waiting for your first records</small></article>)}
           </div>
