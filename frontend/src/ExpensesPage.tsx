@@ -9,7 +9,9 @@ export default function ExpensesPage() {
   const [category,setCategory]=useState('Rent');
   const [description,setDescription]=useState('');
   const [amount,setAmount]=useState('');
-  const [expenseDate,setExpenseDate]=useState(new Date().toISOString().slice(0,10));
+  const today=new Date();
+  const localToday=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const [expenseDate,setExpenseDate]=useState(localToday);
   const [paymentMethod,setPaymentMethod]=useState('UPI');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
