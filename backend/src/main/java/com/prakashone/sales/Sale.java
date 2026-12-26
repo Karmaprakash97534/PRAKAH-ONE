@@ -37,6 +37,8 @@ public class Sale {
     private BigDecimal amountPaid = BigDecimal.ZERO;
     @Column(name = "payment_status", nullable = false, length = 20)
     private String paymentStatus = "UNPAID";
+    @Column(name = "last_payment_method", length = 20)
+    private String lastPaymentMethod;
     @Column(nullable = false, length = 20)
     private String status;
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -50,9 +52,10 @@ public class Sale {
         this.invoiceNumber=invoiceNumber; this.subtotal=subtotal; this.taxRate=taxRate; this.supplyType=supplyType; this.cgstAmount=cgstAmount; this.sgstAmount=sgstAmount; this.igstAmount=igstAmount; this.total=subtotal.add(cgstAmount).add(sgstAmount).add(igstAmount); this.status="COMPLETED";
     }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
-    public void recordPayment(BigDecimal amount) {
+    public void recordPayment(BigDecimal amount, String method) {
         this.amountPaid=this.amountPaid.add(amount);
         this.paymentStatus=this.amountPaid.compareTo(this.total)>=0?"PAID":"PARTIALLY_PAID";
+        this.lastPaymentMethod=method;
     }
     @PrePersist void onCreate() { createdAt=Instant.now(); }
     public Long getId(){return id;}
@@ -64,6 +67,7 @@ public class Sale {
     public BigDecimal getAmountPaid(){return amountPaid;}
     public BigDecimal getBalanceDue(){return total.subtract(amountPaid);}
     public String getPaymentStatus(){return paymentStatus;}
+    public String getLastPaymentMethod(){return lastPaymentMethod;}
     public BigDecimal getTaxRate(){return taxRate;}
     public String getSupplyType(){return supplyType;}
     public BigDecimal getCgstAmount(){return cgstAmount;}
