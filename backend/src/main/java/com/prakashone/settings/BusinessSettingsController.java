@@ -7,9 +7,11 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 @RestController
+@PreAuthorize("hasAnyRole('OWNER','ADMIN')")
 @RequestMapping("/api/settings/business")
 public class BusinessSettingsController {
  private final AppUserRepository users;
