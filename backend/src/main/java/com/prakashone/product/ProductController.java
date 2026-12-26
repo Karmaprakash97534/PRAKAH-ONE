@@ -45,7 +45,7 @@ public class ProductController {
 
     @GetMapping
     public List<ProductResponse> list(@RequestParam(required=false) String search, Authentication auth) {
-        Long ownerId = currentUser(auth).getId();
+        Long ownerId = currentUser(auth).getTenantOwnerId();
         List<Product> rows = search == null || search.isBlank()
             ? products.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId)
             : products.findAllByOwnerUserIdAndProductNameContainingIgnoreCaseOrderByCreatedAtDesc(ownerId, search.trim());
@@ -55,7 +55,7 @@ public class ProductController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProductResponse create(@Valid @RequestBody ProductRequest request, Authentication auth) {
-        Long ownerId = currentUser(auth).getId();
+        Long ownerId = currentUser(auth).getTenantOwnerId();
         String sku = request.sku().trim();
         if (products.existsByOwnerUserIdAndSkuIgnoreCase(ownerId, sku))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A product with this SKU already exists.");
@@ -66,7 +66,7 @@ public class ProductController {
 
     @PutMapping("/{id}")
     public ProductResponse update(@PathVariable Long id, @Valid @RequestBody ProductRequest request, Authentication auth) {
-        Long ownerId = currentUser(auth).getId();
+        Long ownerId = currentUser(auth).getTenantOwnerId();
         Product product = ownedProduct(id, ownerId);
         String sku = request.sku().trim();
         if (!product.getSku().equalsIgnoreCase(sku) && products.existsByOwnerUserIdAndSkuIgnoreCase(ownerId, sku))
@@ -79,7 +79,7 @@ public class ProductController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication auth) {
-        products.delete(ownedProduct(id, currentUser(auth).getId()));
+        products.delete(ownedProduct(id, currentUser(auth).getTenantOwnerId()));
     }
 
     private AppUser currentUser(Authentication auth) {
