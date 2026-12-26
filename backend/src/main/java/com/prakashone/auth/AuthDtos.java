@@ -19,9 +19,9 @@ public final class AuthDtos {
         @NotBlank String password
     ) {}
 
-    public record UserResponse(Long id, String ownerName, String businessName, String email) {
+    public record UserResponse(Long id, String ownerName, String businessName, String email, String role) {
         public static UserResponse from(AppUser user) {
-            return new UserResponse(user.getId(), user.getOwnerName(), user.getBusinessName(), user.getEmail());
+            return new UserResponse(user.getId(), user.getOwnerName(), user.getBusinessName(), user.getEmail(), user.getRole());
         }
     }
 
