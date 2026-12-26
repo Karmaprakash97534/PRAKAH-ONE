@@ -13,4 +13,5 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Product> findByIdAndOwnerUserIdForUpdate(Long id, Long ownerUserId);
     boolean existsByOwnerUserIdAndSkuIgnoreCase(Long ownerUserId, String sku);
+    long countByOwnerUserId(Long ownerUserId);
 }
