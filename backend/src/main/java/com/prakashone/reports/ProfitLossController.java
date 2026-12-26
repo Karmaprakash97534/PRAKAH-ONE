@@ -45,7 +45,7 @@ public class ProfitLossController {
     public List<CustomerSalesRow> getCustomerSales(@RequestParam(required=false) Integer year,
         @RequestParam(required=false) Integer month, Authentication auth) {
         Long ownerId=users.findByEmailIgnoreCase(auth.getName())
-            .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found.")).getId();
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found.")).getTenantOwnerId();
         LocalDate today=LocalDate.now(ZoneOffset.UTC);
         int y=year==null?today.getYear():year, m=month==null?today.getMonthValue():month;
         if(y<2000 || y>2200 || m<1 || m>12)
@@ -93,7 +93,7 @@ public class ProfitLossController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Provide a valid year and month.");
         Instant start=LocalDate.of(selectedYear,selectedMonth,1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant end=LocalDate.of(selectedYear,selectedMonth,1).plusMonths(1).atStartOfDay(ZoneOffset.UTC).toInstant();
-        Long ownerId=user.getId();
+        Long ownerId=user.getTenantOwnerId();
         List<Sale> monthSales=sales.findAllByOwnerUserIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(ownerId,start,end);
         List<Expense> monthExpenses=expenses.findAllByOwnerUserIdAndExpenseDateGreaterThanEqualAndExpenseDateLessThanOrderByExpenseDateDesc(
             ownerId,LocalDate.of(selectedYear,selectedMonth,1),LocalDate.of(selectedYear,selectedMonth,1).plusMonths(1));
