@@ -64,7 +64,7 @@ public class StockAdjustmentController {
             .orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Account not found."));
     }
     private Product ownedProduct(Long id,Long ownerId) {
-        return products.findByIdAndOwnerUserId(id,ownerId)
+        return products.findByIdAndOwnerUserIdForUpdate(id,ownerId)
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Product not found."));
     }
 }
