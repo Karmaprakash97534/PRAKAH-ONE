@@ -53,6 +53,8 @@ jobs:
           cache: maven
       - name: Compile and test backend
         run: mvn -B -f backend/pom.xml test
+      - name: Build backend Docker image
+        run: docker build -f backend/Dockerfile -t prakash-one-api:ci backend
 
   frontend:
     name: Frontend build
@@ -62,8 +64,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
       - name: Install dependencies
