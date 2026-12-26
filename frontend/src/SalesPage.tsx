@@ -4,6 +4,7 @@ import { Plus, X, Receipt, RefreshCw, Trash2 } from 'lucide-react';
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 type Customer = { id:number; customerName:string };
 type Product = { id:number; sku:string; productName:string; sellingPrice:number; stockQuantity:number; unit:string|null };
+type PaymentEntry = {id:number;amount:number;method:string;receivedAt:string};
 type SaleItem = { productId:number; sku:string; productName:string; quantity:number; unitPrice:number; lineTotal:number };
 type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; taxRate:number; supplyType:string; cgstAmount:number; sgstAmount:number; igstAmount:number; total:number; amountPaid:number; balanceDue:number; paymentStatus:string; lastPaymentMethod:string|null; status:string; createdAt:string; items:SaleItem[] };
 type BusinessProfile = { businessName:string; ownerName:string; email:string; phone:string|null; address:string|null; gstin:string|null };
@@ -25,6 +26,7 @@ export default function SalesPage() {
   const [invoiceBusy,setInvoiceBusy]=useState(false);
   const [paymentAmount,setPaymentAmount]=useState('');
   const [paymentMethod,setPaymentMethod]=useState('UPI');
+  const [paymentHistory,setPaymentHistory]=useState<PaymentEntry[]>([]);
 
   const request=useCallback(async(path:string,options:RequestInit={})=>{
     const token=sessionStorage.getItem('prakash_one_token');
@@ -50,8 +52,8 @@ export default function SalesPage() {
   async function openInvoice(id:number){
     setInvoiceBusy(true);setError('');
     try{
-      const [sale,profile]=await Promise.all([request(`/api/sales/${id}`),request('/api/settings/business').catch(()=>null)]);
-      setSelectedSale(sale as Sale);setBusinessProfile(profile as BusinessProfile|null);
+      const [sale,profile,history]=await Promise.all([request(`/api/sales/${id}`),request('/api/settings/business').catch(()=>null),request(`/api/sales/${id}/payments`)]);
+      setSelectedSale(sale as Sale);setBusinessProfile(profile as BusinessProfile|null);setPaymentHistory(history as PaymentEntry[]);
     }
     catch(e){setError(e instanceof Error?e.message:'Unable to load invoice details.');}
     finally{setInvoiceBusy(false);}
@@ -73,7 +75,7 @@ export default function SalesPage() {
     setInvoiceBusy(true);setError('');
     try{
       const updated=await request('/api/sales/'+selectedSale.id+'/payments',{method:'POST',body:JSON.stringify({amount,method:paymentMethod})});
-      setSelectedSale(updated as Sale);setPaymentAmount('');await load();
+      setSelectedSale(updated as Sale);setPaymentAmount('');setPaymentHistory(await request(`/api/sales/${selectedSale.id}/payments`) as PaymentEntry[]);await load();
     }catch(e){setError(e instanceof Error?e.message:'Unable to record payment.');}
     finally{setInvoiceBusy(false);}
   }
@@ -103,6 +105,8 @@ export default function SalesPage() {
         <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b>{selectedSale.supplyType==='INTRA'?<><span>CGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.cgstAmount)}</b><span>SGST ({selectedSale.taxRate/2}%)</span><b>{money(selectedSale.sgstAmount)}</b></>:selectedSale.supplyType==='INTER'?<><span>IGST ({selectedSale.taxRate}%)</span><b>{money(selectedSale.igstAmount)}</b></>:null}<span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
         <div className="invoice-payment-summary"><span>Payment status</span><b>{selectedSale.paymentStatus.replace("_"," ")}</b><span>Received</span><b>{money(selectedSale.amountPaid)}</b>{selectedSale.lastPaymentMethod&&<><span>Last method</span><b>{selectedSale.lastPaymentMethod.replace("_"," ")}</b></>}<span>Balance due</span><strong>{money(selectedSale.balanceDue)}</strong></div>
         {selectedSale.balanceDue>0&&<form className="invoice-payment-form no-print" onSubmit={recordPayment}><h3>Record a payment</h3><label>Amount received<input type="number" min="0.01" max={selectedSale.balanceDue} step="0.01" required value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)} /></label><label>Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="UPI">UPI</option><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select></label><button className="primary" disabled={invoiceBusy}>{invoiceBusy?"Saving…":"Record payment"}</button></form>}
+
+        <section className="invoice-history"><h3>Payment history</h3>{paymentHistory.length===0?<p className="muted">No payments recorded yet.</p>:<div className="table-scroll"><table className="customer-table"><thead><tr><th>Date</th><th>Method</th><th>Amount</th></tr></thead><tbody>{paymentHistory.map(payment=><tr key={payment.id}><td>{new Date(payment.receivedAt).toLocaleString('en-IN')}</td><td>{payment.method.replace('_',' ')}</td><td><b>{money(payment.amount)}</b></td></tr>)}</tbody></table></div>}</section>
         <p className="invoice-thanks">Thank you for your business.</p>
       </article>
     </section>;
