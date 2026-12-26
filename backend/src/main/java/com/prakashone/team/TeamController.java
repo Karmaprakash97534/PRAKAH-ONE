@@ -44,7 +44,6 @@ public class TeamController {
     public record PendingInvite(Long id, String email, String role, Instant createdAt, Instant expiresAt) {}
     public record TeamMember(Long id, String name, String email, String role, Instant createdAt) {}
     public record AcceptRequest(@NotBlank String token, @NotBlank @Size(max=120) String ownerName,
-                                @NotBlank @Size(max=150) String businessName,
                                 @NotBlank @Size(min=8,max=72) String password) {}
     public record AcceptResponse(String accessToken, String tokenType, long expiresIn, TeamMember user) {}
 
