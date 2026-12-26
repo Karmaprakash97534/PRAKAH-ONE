@@ -34,15 +34,15 @@ public class SaleController {
     }
 
     public record SaleLineRequest(@NotNull @Positive Long productId, @NotNull @Min(1) @Max(1000000) Integer quantity) {}
-    public record CreateSaleRequest(@Positive Long customerId, @NotEmpty @Size(max=100) List<@Valid SaleLineRequest> items) {}
+    public record CreateSaleRequest(@Positive Long customerId, @NotEmpty @Size(max=100) List<@Valid SaleLineRequest> items, String supplyType, BigDecimal taxRate) {}
     public record SaleItemResponse(Long productId, String sku, String productName, Integer quantity,
                                    BigDecimal unitPrice, BigDecimal lineTotal) {}
     public record SaleResponse(Long id, String invoiceNumber, Long customerId, String customerName,
-                               BigDecimal subtotal, BigDecimal total, String status, Instant createdAt,
+                               BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount, BigDecimal total, String status, Instant createdAt,
                                List<SaleItemResponse> items) {
         static SaleResponse from(Sale sale) {
             return new SaleResponse(sale.getId(), sale.getInvoiceNumber(), sale.getCustomerId(), sale.getCustomerName(),
-                sale.getSubtotal(), sale.getTotal(), sale.getStatus(), sale.getCreatedAt(),
+                sale.getSubtotal(), sale.getTaxRate(), sale.getSupplyType(), sale.getCgstAmount(), sale.getSgstAmount(), sale.getIgstAmount(), sale.getTotal(), sale.getStatus(), sale.getCreatedAt(),
                 sale.getItems().stream().map(i -> new SaleItemResponse(i.getProductId(), i.getSku(), i.getProductName(),
                     i.getQuantity(), i.getUnitPrice(), i.getLineTotal())).toList());
         }
@@ -84,6 +84,17 @@ public class SaleController {
             lockedProducts.add(product);
         }
 
+        String supplyType=request.supplyType()==null?"NONE":request.supplyType().trim().toUpperCase(Locale.ROOT);
+        BigDecimal taxRate=request.taxRate()==null?BigDecimal.ZERO:request.taxRate();
+        Set<BigDecimal> allowedRates=Set.of(new BigDecimal("0"),new BigDecimal("5"),new BigDecimal("12"),new BigDecimal("18"),new BigDecimal("28"));
+        if(!Set.of("NONE","INTRA","INTER").contains(supplyType))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Supply type must be NONE, INTRA or INTER.");
+        if(!allowedRates.contains(taxRate))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"GST rate must be 0, 5, 12, 18 or 28 percent.");
+        if(supplyType.equals("NONE") && taxRate.compareTo(BigDecimal.ZERO)!=0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a supply type to apply GST.");
+        if(!supplyType.equals("NONE") && taxRate.compareTo(BigDecimal.ZERO)==0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a GST rate greater than zero.");
         BigDecimal subtotal=BigDecimal.ZERO;
         for(Product product:lockedProducts) {
             int quantity=quantities.get(product.getId());
@@ -93,8 +104,14 @@ public class SaleController {
             subtotal=subtotal.add(product.getSellingPrice().multiply(BigDecimal.valueOf(quantity)));
         }
 
+        BigDecimal taxTotal=subtotal.multiply(taxRate).divide(new BigDecimal("100"),2,java.math.RoundingMode.HALF_UP);
+        BigDecimal cgst=BigDecimal.ZERO, sgst=BigDecimal.ZERO, igst=BigDecimal.ZERO;
+        if(supplyType.equals("INTRA")) {
+            cgst=taxTotal.divide(new BigDecimal("2"),2,java.math.RoundingMode.HALF_UP);
+            sgst=taxTotal.subtract(cgst);
+        } else if(supplyType.equals("INTER")) { igst=taxTotal; }
         String invoiceNumber="PO-" + UUID.randomUUID().toString().substring(0,8).toUpperCase(Locale.ROOT);
-        Sale sale=new Sale(ownerId, customer==null?null:customer.getId(), customerName, invoiceNumber, subtotal);
+        Sale sale=new Sale(ownerId, customer==null?null:customer.getId(), customerName, invoiceNumber, subtotal, taxRate, supplyType, cgst, sgst, igst);
         for(Product product:lockedProducts) {
             int quantity=quantities.get(product.getId());
             int before=product.getStockQuantity();
