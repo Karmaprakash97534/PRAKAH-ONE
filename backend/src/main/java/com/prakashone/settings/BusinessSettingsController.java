@@ -11,7 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 @RestController
-@PreAuthorize("hasAnyRole('OWNER','ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 @RequestMapping("/api/settings/business")
 public class BusinessSettingsController {
  private final AppUserRepository users;
