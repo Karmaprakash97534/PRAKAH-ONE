@@ -28,7 +28,10 @@ mvn spring-boot:run
 
 Do not paste your password into chat or commit it to GitHub.
 
-Health check: http://localhost:8080/api/health
+Health check: http://localhost:8080/api/health  
+Database connectivity check: http://localhost:8080/api/health/database
+
+The database check runs `SELECT current_database()` and returns `UP` only when the application can query PostgreSQL. It never returns credentials or raw database errors.
 
 ## Current status
 PostgreSQL driver and JPA connection configuration are added. The initial businesses and customers schema is provided. Signup/login, password hashing, authorization, tenant isolation, and business APIs are not implemented yet. Do not use this starter as a production authentication service.
