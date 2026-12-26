@@ -28,7 +28,7 @@ public class ProfitLossController {
 
     public record ProfitLossResponse(int year, int month, BigDecimal invoicedSales,
         BigDecimal expenses, BigDecimal estimatedProfit, BigDecimal amountReceived,
-        BigDecimal outstandingAmount, long invoiceCount, long expenseCount) {}
+        BigDecimal outstandingAmount, BigDecimal cgstCollected, BigDecimal sgstCollected, BigDecimal igstCollected, long invoiceCount, long expenseCount) {}
 
     @GetMapping("/profit-loss")
     @Transactional(readOnly=true)
@@ -53,7 +53,10 @@ public class ProfitLossController {
         BigDecimal cost=monthExpenses.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
         BigDecimal received=monthSales.stream().map(Sale::getAmountPaid).reduce(BigDecimal.ZERO,BigDecimal::add);
         BigDecimal outstanding=monthSales.stream().map(Sale::getBalanceDue).reduce(BigDecimal.ZERO,BigDecimal::add);
+        BigDecimal cgst=monthSales.stream().map(Sale::getCgstAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+        BigDecimal sgst=monthSales.stream().map(Sale::getSgstAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+        BigDecimal igst=monthSales.stream().map(Sale::getIgstAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
         return new ProfitLossResponse(selectedYear,selectedMonth,revenue,cost,revenue.subtract(cost),
-            received,outstanding,monthSales.size(),monthExpenses.size());
+            received,outstanding,cgst,sgst,igst,monthSales.size(),monthExpenses.size());
     }
 }
