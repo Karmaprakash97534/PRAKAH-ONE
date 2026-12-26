@@ -1,0 +1,46 @@
+package com.prakashone.auth;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+@Entity
+@Table(name = "app_users", uniqueConstraints = @UniqueConstraint(name = "uk_app_users_email", columnNames = "email"))
+public class AppUser {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "owner_name", nullable = false, length = 120)
+    private String ownerName;
+
+    @Column(name = "business_name", nullable = false, length = 150)
+    private String businessName;
+
+    @Column(nullable = false, length = 255)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false, length = 100)
+    private String passwordHash;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    protected AppUser() {}
+
+    public AppUser(String ownerName, String businessName, String email, String passwordHash) {
+        this.ownerName = ownerName;
+        this.businessName = businessName;
+        this.email = email;
+        this.passwordHash = passwordHash;
+    }
+
+    @PrePersist
+    void onCreate() { createdAt = Instant.now(); }
+
+    public Long getId() { return id; }
+    public String getOwnerName() { return ownerName; }
+    public String getBusinessName() { return businessName; }
+    public String getEmail() { return email; }
+    public String getPasswordHash() { return passwordHash; }
+    public Instant getCreatedAt() { return createdAt; }
+}
