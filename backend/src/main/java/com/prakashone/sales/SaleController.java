@@ -39,11 +39,11 @@ public class SaleController {
     public record SaleItemResponse(Long productId, String sku, String productName, Integer quantity,
                                    BigDecimal unitPrice, BigDecimal lineTotal) {}
     public record SaleResponse(Long id, String invoiceNumber, Long customerId, String customerName,
-                               BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount, BigDecimal total, BigDecimal amountPaid, BigDecimal balanceDue, String paymentStatus, String status, Instant createdAt,
+                               BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount, BigDecimal total, BigDecimal amountPaid, BigDecimal balanceDue, String paymentStatus, String lastPaymentMethod, String status, Instant createdAt,
                                List<SaleItemResponse> items) {
         static SaleResponse from(Sale sale) {
             return new SaleResponse(sale.getId(), sale.getInvoiceNumber(), sale.getCustomerId(), sale.getCustomerName(),
-                sale.getSubtotal(), sale.getTaxRate(), sale.getSupplyType(), sale.getCgstAmount(), sale.getSgstAmount(), sale.getIgstAmount(), sale.getTotal(), sale.getAmountPaid(), sale.getBalanceDue(), sale.getPaymentStatus(), sale.getStatus(), sale.getCreatedAt(),
+                sale.getSubtotal(), sale.getTaxRate(), sale.getSupplyType(), sale.getCgstAmount(), sale.getSgstAmount(), sale.getIgstAmount(), sale.getTotal(), sale.getAmountPaid(), sale.getBalanceDue(), sale.getPaymentStatus(), sale.getLastPaymentMethod(), sale.getStatus(), sale.getCreatedAt(),
                 sale.getItems().stream().map(i -> new SaleItemResponse(i.getProductId(), i.getSku(), i.getProductName(),
                     i.getQuantity(), i.getUnitPrice(), i.getLineTotal())).toList());
         }
@@ -137,7 +137,7 @@ public class SaleController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported payment method.");
         if(request.amount().compareTo(sale.getBalanceDue())>0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Payment cannot exceed the outstanding balance.");
-        sale.recordPayment(request.amount());
+        sale.recordPayment(request.amount(),method);
         return SaleResponse.from(sales.save(sale));
     }
 
