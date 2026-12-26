@@ -34,15 +34,16 @@ public class SaleController {
     }
 
     public record SaleLineRequest(@NotNull @Positive Long productId, @NotNull @Min(1) @Max(1000000) Integer quantity) {}
+    public record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount, @NotBlank @Pattern(regexp="CASH|UPI|CARD|BANK_TRANSFER") String method) {}
     public record CreateSaleRequest(@Positive Long customerId, @NotEmpty @Size(max=100) List<@Valid SaleLineRequest> items, String supplyType, BigDecimal taxRate) {}
     public record SaleItemResponse(Long productId, String sku, String productName, Integer quantity,
                                    BigDecimal unitPrice, BigDecimal lineTotal) {}
     public record SaleResponse(Long id, String invoiceNumber, Long customerId, String customerName,
-                               BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount, BigDecimal total, String status, Instant createdAt,
+                               BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount, BigDecimal total, BigDecimal amountPaid, BigDecimal balanceDue, String paymentStatus, String status, Instant createdAt,
                                List<SaleItemResponse> items) {
         static SaleResponse from(Sale sale) {
             return new SaleResponse(sale.getId(), sale.getInvoiceNumber(), sale.getCustomerId(), sale.getCustomerName(),
-                sale.getSubtotal(), sale.getTaxRate(), sale.getSupplyType(), sale.getCgstAmount(), sale.getSgstAmount(), sale.getIgstAmount(), sale.getTotal(), sale.getStatus(), sale.getCreatedAt(),
+                sale.getSubtotal(), sale.getTaxRate(), sale.getSupplyType(), sale.getCgstAmount(), sale.getSgstAmount(), sale.getIgstAmount(), sale.getTotal(), sale.getAmountPaid(), sale.getBalanceDue(), sale.getPaymentStatus(), sale.getStatus(), sale.getCreatedAt(),
                 sale.getItems().stream().map(i -> new SaleItemResponse(i.getProductId(), i.getSku(), i.getProductName(),
                     i.getQuantity(), i.getUnitPrice(), i.getLineTotal())).toList());
         }
@@ -122,6 +123,21 @@ public class SaleController {
             movements.save(new StockMovement(ownerId, product.getId(), -quantity, before, after,
                 "Sale invoice " + invoiceNumber));
         }
+        return SaleResponse.from(sales.save(sale));
+    }
+
+    @PostMapping("/{id}/payments")
+    @Transactional
+    public SaleResponse recordPayment(@PathVariable Long id, @Valid @RequestBody PaymentRequest request, Authentication auth) {
+        Long ownerId=currentUser(auth).getId();
+        Sale sale=sales.findOwnedForUpdate(id,ownerId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Invoice not found."));
+        String method=request.method().trim().toUpperCase(Locale.ROOT);
+        if(!Set.of("CASH","UPI","CARD","BANK_TRANSFER").contains(method))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported payment method.");
+        if(request.amount().compareTo(sale.getBalanceDue())>0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Payment cannot exceed the outstanding balance.");
+        sale.recordPayment(request.amount());
         return SaleResponse.from(sales.save(sale));
     }
 
