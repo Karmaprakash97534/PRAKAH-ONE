@@ -43,4 +43,30 @@ class SaleTest {
 
         assertEquals(new BigDecimal("59.85"), item.getLineTotal());
     }
+    @Test
+    void rejectsZeroOrNegativePayments() {
+        Sale sale = new Sale(1L, null, "Walk-in Customer", "PO-TEST0003",
+            new BigDecimal("100.00"), BigDecimal.ZERO, "NONE",
+            BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+
+        assertThrows(IllegalArgumentException.class,
+            () -> sale.recordPayment(BigDecimal.ZERO, "CASH"));
+        assertThrows(IllegalArgumentException.class,
+            () -> sale.recordPayment(new BigDecimal("-1.00"), "CASH"));
+        assertEquals(BigDecimal.ZERO, sale.getAmountPaid());
+    }
+
+    @Test
+    void rejectsPaymentAboveOutstandingBalance() {
+        Sale sale = new Sale(1L, null, "Walk-in Customer", "PO-TEST0004",
+            new BigDecimal("100.00"), BigDecimal.ZERO, "NONE",
+            BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        sale.recordPayment(new BigDecimal("60.00"), "UPI");
+
+        assertThrows(IllegalArgumentException.class,
+            () -> sale.recordPayment(new BigDecimal("40.01"), "CASH"));
+        assertEquals(new BigDecimal("60.00"), sale.getAmountPaid());
+        assertEquals(new BigDecimal("40.00"), sale.getBalanceDue());
+    }
+
 }
