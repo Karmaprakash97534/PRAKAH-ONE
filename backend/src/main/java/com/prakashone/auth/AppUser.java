@@ -28,6 +28,9 @@ public class AppUser {
     @Column(columnDefinition = "TEXT")
     private String address;
 
+    @Column(length = 15)
+    private String gstin;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -51,7 +54,8 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public String getPhone() { return phone; }
     public String getAddress() { return address; }
-    public void updateBusinessProfile(String businessName, String ownerName, String phone, String address) {
-        this.businessName = businessName; this.ownerName = ownerName; this.phone = phone; this.address = address;
+    public String getGstin() { return gstin; }
+    public void updateBusinessProfile(String businessName, String ownerName, String phone, String address, String gstin) {
+        this.businessName = businessName; this.ownerName = ownerName; this.phone = phone; this.address = address; this.gstin = gstin;
     }
 }
