@@ -53,6 +53,12 @@ public class Sale {
     }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
     public void recordPayment(BigDecimal amount, String method) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Payment amount must be greater than zero.");
+        }
+        if (amount.compareTo(getBalanceDue()) > 0) {
+            throw new IllegalArgumentException("Payment cannot exceed the outstanding balance.");
+        }
         this.amountPaid=this.amountPaid.add(amount);
         this.paymentStatus=this.amountPaid.compareTo(this.total)>=0?"PAID":"PARTIALLY_PAID";
         this.lastPaymentMethod=method;
