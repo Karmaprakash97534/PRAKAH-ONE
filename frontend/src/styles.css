@@ -84,3 +84,7 @@
 .invoice-payment-form label{display:flex;flex-direction:column;gap:6px;min-width:150px;flex:1}
 .invoice-payment-form input,.invoice-payment-form select{min-height:40px;padding:8px;border:1px solid var(--border,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit}
 @media print{.no-print{display:none!important}}
+
+.invoice-history{margin:22px 0;padding-top:16px;border-top:1px solid var(--border,#e5e7eb)}
+.invoice-history h3{margin:0 0 12px;font-size:1rem}
+@media print{.invoice-history{break-inside:avoid}}
