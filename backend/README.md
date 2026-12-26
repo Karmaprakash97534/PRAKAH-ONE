@@ -102,7 +102,7 @@ See [Customer Module API and verification guide](../docs/CUSTOMER_MODULE.md).
 
 ## Local frontend origins
 
-The API currently permits the Vite development origins `http://localhost:5173` and `http://127.0.0.1:5173`. Update CORS deliberately when deploying the frontend elsewhere.
+The default CORS origins are `http://localhost:5173` and `http://127.0.0.1:5173`. For deployment, set `CORS_ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins (scheme + hostname + optional port), for example `https://your-frontend.example.com`. Do not include paths or trailing slashes. Keep this value restricted to trusted frontend domains.
 
 ## Production readiness
 
