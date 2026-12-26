@@ -5,9 +5,10 @@ import SalesPage from './SalesPage';
 import BusinessSettingsPage from './BusinessSettingsPage';
 import ExpensesPage from './ExpensesPage';
 import ReportsPage from './ReportsPage';
-import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, Wallet, X } from 'lucide-react';
+import TeamPage from './TeamPage';
+import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, UserPlus, Wallet, X } from 'lucide-react';
 
-type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Expenses' | 'Reports' | 'Settings';
+type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Expenses' | 'Reports' | 'Team' | 'Settings';
 type AuthMode = 'login' | 'register';
 type DashboardData = { customerCount:number; productCount:number; invoiceCount:number; lowStockCount:number; unitsInStock:number; monthToDateSales:number; recentSales:{id:number;invoiceNumber:string;customerName:string;total:number;createdAt:string;status:string}[] };
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
@@ -18,6 +19,7 @@ const nav: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Sales', icon: ShoppingCart },
   { label: 'Expenses', icon: Wallet },
   { label: 'Reports', icon: Activity },
+  { label: 'Team', icon: UserPlus },
 ];
 const stats: { label: string; value: string; icon: typeof ShoppingCart }[] = [
   { label: 'Total sales', value: '₹0.00', icon: ShoppingCart },
@@ -39,6 +41,9 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [dashboardError, setDashboardError] = useState('');
+  const inviteToken = new URLSearchParams(window.location.search).get('invite') || '';
+  const [inviteName, setInviteName] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
 
   useEffect(() => {
     if (!signedIn) return;
@@ -48,6 +53,19 @@ export default function App() {
       .then(setDashboardData)
       .catch(error => setDashboardError(error instanceof Error ? error.message : 'Dashboard could not be loaded.'));
   }, [signedIn]);
+
+  async function acceptInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setAuthError('');
+    try {
+      const response = await fetch(API_BASE + '/api/team/accept', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token:inviteToken,ownerName:inviteName,password:invitePassword}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Invitation could not be accepted.');
+      sessionStorage.setItem('prakash_one_token', data.accessToken);
+      window.history.replaceState({}, '', window.location.pathname);
+      setSignedIn(true); setInvitePassword('');
+    } catch (error) { setAuthError(error instanceof Error ? error.message : 'Unable to accept invitation.'); }
+    finally { setBusy(false); }
+  }
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,6 +96,14 @@ export default function App() {
     setSignedIn(false);
     setPassword('');
   }
+
+  if (!signedIn && inviteToken) return <main className="login-wrap"><form className="login-card" onSubmit={acceptInvite}>
+    <div className="logo">P<span>1</span></div><p className="eyebrow">JOIN A BUSINESS WORKSPACE</p><h1>Accept your invitation</h1><p className="muted">Create your team account to access the invited business.</p>
+    <label htmlFor="inviteName">Your name</label><input id="inviteName" required maxLength={120} value={inviteName} onChange={e=>setInviteName(e.target.value)} placeholder="Your full name" />
+    <label htmlFor="invitePassword">Create password</label><input id="invitePassword" type="password" required minLength={8} maxLength={72} value={invitePassword} onChange={e=>setInvitePassword(e.target.value)} placeholder="At least 8 characters" />
+    {authError && <p className="note" role="alert">{authError}</p>}
+    <button className="primary full" disabled={busy}>{busy?'Accepting…':'Accept invitation'}</button>
+  </form></main>;
 
   if (!signedIn) return <main className="login-wrap"><form className="login-card" onSubmit={submitAuth}>
     <div className="logo">P<span>1</span></div><p className="eyebrow">BUSINESS MANAGEMENT, SIMPLIFIED</p>
@@ -117,7 +143,7 @@ export default function App() {
       <header className="top"><button className="mobile menu-btn" onClick={() => setMenu(true)}><Menu size={20}/></button><span>Workspace / {page}</span><div className="top-right"><Search size={18}/><div className="avatar">P</div></div></header>
       <section className="content">
         <div className="heading"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>{page === 'Dashboard' ? 'Good evening 👋' : page}</h1><p className="muted">Here is what is happening with your business today.</p></div><button className="primary" onClick={() => setPage('Products & Stock')}><Boxes size={17}/> Explore products</button></div>
-        {page === 'Settings' ? <BusinessSettingsPage /> : page === 'Expenses' ? <ExpensesPage /> : page === 'Reports' ? <ReportsPage /> : page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
+        {page === 'Settings' ? <BusinessSettingsPage /> : page === 'Expenses' ? <ExpensesPage /> : page === 'Reports' ? <ReportsPage /> : page === 'Team' ? <TeamPage /> : page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
           <div className="stats">
             {dashboardStats.map(({label,value,icon:Icon,note}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>{note}</small></article>)}
           </div>
