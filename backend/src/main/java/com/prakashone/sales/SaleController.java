@@ -37,7 +37,8 @@ public class SaleController {
     public record SaleLineRequest(@NotNull @Positive Long productId, @NotNull @Min(1) @Max(1000000) Integer quantity) {}
     public record PaymentResponse(Long id, BigDecimal amount, String method, Instant receivedAt) {
         static PaymentResponse from(SalePayment payment){return new PaymentResponse(payment.getId(),payment.getAmount(),payment.getMethod(),payment.getReceivedAt());}
-    }\n    public record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount, @NotBlank @Pattern(regexp="CASH|UPI|CARD|BANK_TRANSFER") String method) {}
+    }
+    public record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount, @NotBlank @Pattern(regexp="CASH|UPI|CARD|BANK_TRANSFER") String method) {}
     public record CreateSaleRequest(@Positive Long customerId, @NotEmpty @Size(max=100) List<@Valid SaleLineRequest> items, String supplyType, BigDecimal taxRate) {}
     public record SaleItemResponse(Long productId, String sku, String productName, Integer quantity,
                                    BigDecimal unitPrice, BigDecimal lineTotal) {}
