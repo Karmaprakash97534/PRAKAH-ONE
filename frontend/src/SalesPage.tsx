@@ -6,6 +6,7 @@ type Customer = { id:number; customerName:string };
 type Product = { id:number; sku:string; productName:string; sellingPrice:number; stockQuantity:number; unit:string|null };
 type SaleItem = { productId:number; sku:string; productName:string; quantity:number; unitPrice:number; lineTotal:number };
 type Sale = { id:number; invoiceNumber:string; customerId:number|null; customerName:string; subtotal:number; total:number; status:string; createdAt:string; items:SaleItem[] };
+type BusinessProfile = { businessName:string; ownerName:string; email:string; phone:string|null; address:string|null };
 type DraftLine = { productId:string; quantity:string };
 
 export default function SalesPage() {
@@ -18,6 +19,7 @@ export default function SalesPage() {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [selectedSale,setSelectedSale]=useState<Sale|null>(null);
+  const [businessProfile,setBusinessProfile]=useState<BusinessProfile|null>(null);
   const [invoiceBusy,setInvoiceBusy]=useState(false);
 
   const request=useCallback(async(path:string,options:RequestInit={})=>{
@@ -43,7 +45,10 @@ export default function SalesPage() {
   function close(){setShowForm(false);setCustomerId('');setLines([{productId:'',quantity:'1'}]);}
   async function openInvoice(id:number){
     setInvoiceBusy(true);setError('');
-    try{setSelectedSale(await request(`/api/sales/${id}`) as Sale);}
+    try{
+      const [sale,profile]=await Promise.all([request(`/api/sales/${id}`),request('/api/settings/business').catch(()=>null)]);
+      setSelectedSale(sale as Sale);setBusinessProfile(profile as BusinessProfile|null);
+    }
     catch(e){setError(e instanceof Error?e.message:'Unable to load invoice details.');}
     finally{setInvoiceBusy(false);}
   }
@@ -74,7 +79,7 @@ export default function SalesPage() {
     return <section className="customer-page">
       <div className="customer-toolbar invoice-toolbar"><button className="secondary" onClick={()=>setSelectedSale(null)}>← Back to invoices</button><button className="primary" onClick={()=>window.print()}>Print / Save as PDF</button></div>
       <article className="panel invoice-print-view">
-        <div className="invoice-heading"><div><div className="logo">P<span>1</span></div><h1>Prakash One</h1><p className="muted">Business management, simplified</p></div><div className="invoice-title"><span>SALES INVOICE</span><h2>{selectedSale.invoiceNumber}</h2><small>{new Date(selectedSale.createdAt).toLocaleString('en-IN')}</small></div></div>
+        <div className="invoice-heading"><div><div className="logo">P<span>1</span></div><h1>{businessProfile?.businessName||'Prakash One'}</h1><p className="muted">{businessProfile?.ownerName||'Business management'}</p>{businessProfile?.phone&&<p className="muted">Phone: {businessProfile.phone}</p>}{businessProfile?.email&&<p className="muted">{businessProfile.email}</p>}{businessProfile?.address&&<p className="muted">{businessProfile.address}</p>}</div><div className="invoice-title"><span>SALES INVOICE</span><h2>{selectedSale.invoiceNumber}</h2><small>{new Date(selectedSale.createdAt).toLocaleString('en-IN')}</small></div></div>
         <div className="invoice-parties"><div><small>BILL TO</small><b>{selectedSale.customerName}</b></div><div><small>INVOICE STATUS</small><b>{selectedSale.status}</b></div></div>
         <div className="table-scroll"><table className="customer-table invoice-items"><thead><tr><th>#</th><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selectedSale.items.map((item,index)=><tr key={`${item.productId}-${index}`}><td>{index+1}</td><td><b>{item.productName}</b></td><td>{item.sku}</td><td>{item.quantity}</td><td>{money(item.unitPrice)}</td><td><b>{money(item.lineTotal)}</b></td></tr>)}</tbody></table></div>
         <div className="invoice-total"><span>Subtotal</span><b>{money(selectedSale.subtotal)}</b><span>Total due</span><strong>{money(selectedSale.total)}</strong></div>
