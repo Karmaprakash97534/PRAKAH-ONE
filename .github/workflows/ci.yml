@@ -34,8 +34,17 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -f database/schema.sql
-          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) >= 10 AS expected_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
-          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.uq_app_users_email_ci') IS NOT NULL AS email_unique_index, to_regclass('public.uq_products_owner_sku_ci') IS NOT NULL AS sku_unique_index;"
+          psql -h localhost -U postgres -d prakash_one -v ON_ERROR_STOP=1 <<'SQL'
+          DO $
+          BEGIN
+            IF (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') < 10 THEN
+              RAISE EXCEPTION 'Expected Prakash One tables were not all created';
+            END IF;
+            IF to_regclass('public.uq_app_users_email_ci') IS NULL OR to_regclass('public.uq_products_owner_sku_ci') IS NULL THEN
+              RAISE EXCEPTION 'Expected case-insensitive unique indexes were not created';
+            END IF;
+          END $;
+          SQL
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
