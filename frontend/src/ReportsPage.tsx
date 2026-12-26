@@ -8,7 +8,8 @@ type Report={year:number;month:number;invoicedSales:number;expenses:number;estim
 
 export default function ReportsPage(){
  const now=new Date();
- const [period,setPeriod]=useState(now.toISOString().slice(0,7));
+ const localPeriod=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ const [period,setPeriod]=useState(localPeriod);
  const [report,setReport]=useState<Report|null>(null);
  const [customers,setCustomers]=useState<CustomerRow[]>([]);
  const [inventory,setInventory]=useState<Inventory|null>(null);
