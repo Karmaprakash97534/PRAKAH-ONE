@@ -3,9 +3,10 @@ import CustomersPage from './CustomersPage';
 import ProductsPage from './ProductsPage';
 import SalesPage from './SalesPage';
 import BusinessSettingsPage from './BusinessSettingsPage';
-import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, X } from 'lucide-react';
+import ExpensesPage from './ExpensesPage';
+import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, Wallet, X } from 'lucide-react';
 
-type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Settings';
+type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Expenses' | 'Settings';
 type AuthMode = 'login' | 'register';
 type DashboardData = { customerCount:number; productCount:number; invoiceCount:number; lowStockCount:number; unitsInStock:number; monthToDateSales:number; recentSales:{id:number;invoiceNumber:string;customerName:string;total:number;createdAt:string;status:string}[] };
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
@@ -14,6 +15,7 @@ const nav: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Customers', icon: Users },
   { label: 'Products & Stock', icon: Package },
   { label: 'Sales', icon: ShoppingCart },
+  { label: 'Expenses', icon: Wallet },
 ];
 const stats: { label: string; value: string; icon: typeof ShoppingCart }[] = [
   { label: 'Total sales', value: '₹0.00', icon: ShoppingCart },
@@ -113,7 +115,7 @@ export default function App() {
       <header className="top"><button className="mobile menu-btn" onClick={() => setMenu(true)}><Menu size={20}/></button><span>Workspace / {page}</span><div className="top-right"><Search size={18}/><div className="avatar">P</div></div></header>
       <section className="content">
         <div className="heading"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>{page === 'Dashboard' ? 'Good evening 👋' : page}</h1><p className="muted">Here is what is happening with your business today.</p></div><button className="primary" onClick={() => setPage('Products & Stock')}><Boxes size={17}/> Explore products</button></div>
-        {page === 'Settings' ? <BusinessSettingsPage /> : page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
+        {page === 'Settings' ? <BusinessSettingsPage /> : page === 'Expenses' ? <ExpensesPage /> : page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
           <div className="stats">
             {dashboardStats.map(({label,value,icon:Icon,note}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>{note}</small></article>)}
           </div>
