@@ -53,8 +53,7 @@ public class ProfitLossController {
         Instant start=LocalDate.of(y,m,1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant end=LocalDate.of(y,m,1).plusMonths(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Map<String,List<Sale>> grouped=new LinkedHashMap<>();
-        sales.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId).stream()
-            .filter(s->s.getCreatedAt()!=null&&!s.getCreatedAt().isBefore(start)&&s.getCreatedAt().isBefore(end))
+        sales.findAllByOwnerUserIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(ownerId,start,end)
             .forEach(s->grouped.computeIfAbsent(s.getCustomerName(),k->new java.util.ArrayList<>()).add(s));
         return grouped.entrySet().stream().map(entry->{
             List<Sale> rows=entry.getValue();
@@ -95,8 +94,7 @@ public class ProfitLossController {
         Instant start=LocalDate.of(selectedYear,selectedMonth,1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant end=LocalDate.of(selectedYear,selectedMonth,1).plusMonths(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Long ownerId=user.getId();
-        List<Sale> monthSales=sales.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId).stream()
-            .filter(s->s.getCreatedAt()!=null && !s.getCreatedAt().isBefore(start) && s.getCreatedAt().isBefore(end)).toList();
+        List<Sale> monthSales=sales.findAllByOwnerUserIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtDesc(ownerId,start,end);
         List<Expense> monthExpenses=expenses.findAllByOwnerUserIdAndExpenseDateGreaterThanEqualAndExpenseDateLessThanOrderByExpenseDateDesc(
             ownerId,LocalDate.of(selectedYear,selectedMonth,1),LocalDate.of(selectedYear,selectedMonth,1).plusMonths(1));
         BigDecimal revenue=monthSales.stream().map(Sale::getTotal).reduce(BigDecimal.ZERO,BigDecimal::add);
