@@ -27,14 +27,15 @@ public class SaleController {
     private final CustomerRepository customers;
     private final StockMovementRepository movements;
     private final AppUserRepository users;
+    private final SalePaymentRepository payments;
 
     public SaleController(SaleRepository sales, ProductRepository products, CustomerRepository customers,
-                          StockMovementRepository movements, AppUserRepository users) {
-        this.sales=sales; this.products=products; this.customers=customers; this.movements=movements; this.users=users;
+                          StockMovementRepository movements, AppUserRepository users, SalePaymentRepository payments) {
+        this.sales=sales; this.products=products; this.customers=customers; this.movements=movements; this.users=users; this.payments=payments;
     }
 
     public record SaleLineRequest(@NotNull @Positive Long productId, @NotNull @Min(1) @Max(1000000) Integer quantity) {}
-    public record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount, @NotBlank @Pattern(regexp="CASH|UPI|CARD|BANK_TRANSFER") String method) {}
+    public record PaymentResponse(Long id, BigDecimal amount, String method, Instant receivedAt) {\n        static PaymentResponse from(SalePayment payment){return new PaymentResponse(payment.getId(),payment.getAmount(),payment.getMethod(),payment.getReceivedAt());}\n    }\n    public record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount, @NotBlank @Pattern(regexp="CASH|UPI|CARD|BANK_TRANSFER") String method) {}
     public record CreateSaleRequest(@Positive Long customerId, @NotEmpty @Size(max=100) List<@Valid SaleLineRequest> items, String supplyType, BigDecimal taxRate) {}
     public record SaleItemResponse(Long productId, String sku, String productName, Integer quantity,
                                    BigDecimal unitPrice, BigDecimal lineTotal) {}
@@ -124,6 +125,15 @@ public class SaleController {
                 "Sale invoice " + invoiceNumber));
         }
         return SaleResponse.from(sales.save(sale));
+    }
+
+    @GetMapping("/{id}/payments")
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> paymentHistory(@PathVariable Long id, Authentication auth) {
+        Long ownerId=currentUser(auth).getId();
+        ownedSale(id,ownerId);
+        return payments.findAllBySaleIdAndOwnerUserIdOrderByReceivedAtDesc(id,ownerId)
+            .stream().map(PaymentResponse::from).toList();
     }
 
     @PostMapping("/{id}/payments")
