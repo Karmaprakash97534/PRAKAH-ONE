@@ -22,6 +22,12 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
+    @Column(length = 20)
+    private String phone;
+
+    @Column(columnDefinition = "TEXT")
+    private String address;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -43,4 +49,9 @@ public class AppUser {
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getPhone() { return phone; }
+    public String getAddress() { return address; }
+    public void updateBusinessProfile(String businessName, String ownerName, String phone, String address) {
+        this.businessName = businessName; this.ownerName = ownerName; this.phone = phone; this.address = address;
+    }
 }
