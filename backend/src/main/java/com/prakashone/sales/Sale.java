@@ -23,6 +23,16 @@ public class Sale {
     private BigDecimal subtotal;
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total;
+    @Column(name = "tax_rate", nullable = false, precision = 5, scale = 2)
+    private BigDecimal taxRate = BigDecimal.ZERO;
+    @Column(name = "supply_type", nullable = false, length = 10)
+    private String supplyType = "NONE";
+    @Column(name = "cgst_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal cgstAmount = BigDecimal.ZERO;
+    @Column(name = "sgst_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal sgstAmount = BigDecimal.ZERO;
+    @Column(name = "igst_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal igstAmount = BigDecimal.ZERO;
     @Column(nullable = false, length = 20)
     private String status;
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -31,9 +41,9 @@ public class Sale {
     private List<SaleItem> items = new ArrayList<>();
 
     protected Sale() {}
-    public Sale(Long ownerUserId, Long customerId, String customerName, String invoiceNumber, BigDecimal subtotal) {
+    public Sale(Long ownerUserId, Long customerId, String customerName, String invoiceNumber, BigDecimal subtotal, BigDecimal taxRate, String supplyType, BigDecimal cgstAmount, BigDecimal sgstAmount, BigDecimal igstAmount) {
         this.ownerUserId=ownerUserId; this.customerId=customerId; this.customerName=customerName;
-        this.invoiceNumber=invoiceNumber; this.subtotal=subtotal; this.total=subtotal; this.status="COMPLETED";
+        this.invoiceNumber=invoiceNumber; this.subtotal=subtotal; this.taxRate=taxRate; this.supplyType=supplyType; this.cgstAmount=cgstAmount; this.sgstAmount=sgstAmount; this.igstAmount=igstAmount; this.total=subtotal.add(cgstAmount).add(sgstAmount).add(igstAmount); this.status="COMPLETED";
     }
     public void addItem(SaleItem item) { items.add(item); item.setSale(this); }
     @PrePersist void onCreate() { createdAt=Instant.now(); }
@@ -43,6 +53,11 @@ public class Sale {
     public String getInvoiceNumber(){return invoiceNumber;}
     public BigDecimal getSubtotal(){return subtotal;}
     public BigDecimal getTotal(){return total;}
+    public BigDecimal getTaxRate(){return taxRate;}
+    public String getSupplyType(){return supplyType;}
+    public BigDecimal getCgstAmount(){return cgstAmount;}
+    public BigDecimal getSgstAmount(){return sgstAmount;}
+    public BigDecimal getIgstAmount(){return igstAmount;}
     public String getStatus(){return status;}
     public Instant getCreatedAt(){return createdAt;}
     public List<SaleItem> getItems(){return items;}
