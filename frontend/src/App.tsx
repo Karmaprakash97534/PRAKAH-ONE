@@ -38,6 +38,7 @@ export default function App() {
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
   const [signedIn, setSignedIn] = useState(Boolean(sessionStorage.getItem('prakash_one_token')));
+  const [currentRole, setCurrentRole] = useState(sessionStorage.getItem('prakash_one_role') || 'OWNER');
   const [menu, setMenu] = useState(false);
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [dashboardError, setDashboardError] = useState('');
@@ -48,6 +49,7 @@ export default function App() {
   useEffect(() => {
     if (!signedIn) return;
     const token = sessionStorage.getItem('prakash_one_token');
+    fetch(API_BASE + '/api/auth/me', { headers:{Authorization:'Bearer '+token} }).then(r=>r.ok?r.json():null).then(user=>{if(user?.role){setCurrentRole(user.role);sessionStorage.setItem('prakash_one_role',user.role);}}).catch(()=>{});
     fetch(API_BASE + '/api/dashboard', { headers: { Authorization: 'Bearer ' + token } })
       .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Dashboard could not be loaded.'); return data as DashboardData; })
       .then(setDashboardData)
@@ -61,6 +63,8 @@ export default function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Invitation could not be accepted.');
       sessionStorage.setItem('prakash_one_token', data.accessToken);
+      sessionStorage.setItem('prakash_one_role', data.user.role);
+      setCurrentRole(data.user.role);
       window.history.replaceState({}, '', window.location.pathname);
       setSignedIn(true); setInvitePassword('');
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'Unable to accept invitation.'); }
@@ -82,6 +86,8 @@ export default function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Unable to sign in. Please check your details.');
       sessionStorage.setItem('prakash_one_token', data.accessToken);
+      sessionStorage.setItem('prakash_one_role', data.user.role);
+      setCurrentRole(data.user.role);
       setSignedIn(true);
       setPassword('');
     } catch (error) {
@@ -93,6 +99,8 @@ export default function App() {
 
   function signOut() {
     sessionStorage.removeItem('prakash_one_token');
+    sessionStorage.removeItem('prakash_one_role');
+    setCurrentRole('OWNER');
     setSignedIn(false);
     setPassword('');
   }
@@ -135,7 +143,7 @@ export default function App() {
     <aside className={menu ? 'sidebar open' : 'sidebar'}>
       <div className="brand"><div className="logo mini">P<span>1</span></div><b>Prakash One</b><button className="close mobile" onClick={() => setMenu(false)}><X size={18}/></button></div>
       <p className="nav-title">WORKSPACE</p>
-      {nav.map(item => { const Icon = item.icon; return <button key={item.label} className={page === item.label ? 'nav active' : 'nav'} onClick={() => { setPage(item.label); setMenu(false); }}><Icon size={18}/>{item.label}</button>; })}
+      {nav.filter(item => item.label !== 'Team' || currentRole !== 'EMPLOYEE').map(item => { const Icon = item.icon; return <button key={item.label} className={page === item.label ? 'nav active' : 'nav'} onClick={() => { setPage(item.label); setMenu(false); }}><Icon size={18}/>{item.label}</button>; })}
       <div className="bottom"><button className={page === 'Settings' ? 'nav active' : 'nav'} onClick={() => setPage('Settings')}><Settings size={18}/>Settings</button><button className="nav" onClick={signOut}><LogOut size={18}/>Sign out</button></div>
     </aside>
     {menu && <button className="scrim" onClick={() => setMenu(false)} aria-label="Close navigation"/>}
@@ -148,7 +156,7 @@ export default function App() {
             {dashboardStats.map(({label,value,icon:Icon,note}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>{note}</small></article>)}
           </div>
           <div className="columns"><section className="panel"><h2>Recent sales</h2><p className="muted">Your latest invoices from this business account.</p>{dashboardError ? <p className="note" role="alert">{dashboardError}</p> : dashboardData?.recentSales.length ? <div className="recent-sales">{dashboardData.recentSales.map(sale => <div className="recent-sale" key={sale.id}><div><b>{sale.invoiceNumber}</b><small>{sale.customerName} · {new Date(sale.createdAt).toLocaleDateString('en-IN')}</small></div><strong>{money(sale.total)}</strong></div>)}</div> : <div className="empty"><Activity size={28}/><b>No sales data yet</b><span>Add your first sale to start tracking performance.</span></div>}</section>
-          <section className="panel"><h2>Quick actions</h2><p className="muted">Get started with your workspace.</p>{nav.slice(1).map(({label,icon:Icon}) => <button className="quick" key={label} onClick={() => setPage(label)}><Icon size={18}/><span>{label}</span><ArrowUpRight size={16}/></button>)}</section></div>
+          <section className="panel"><h2>Quick actions</h2><p className="muted">Get started with your workspace.</p>{nav.filter(item=>item.label!=='Team'||currentRole!=='EMPLOYEE').slice(1).map(({label,icon:Icon}) => <button className="quick" key={label} onClick={() => setPage(label)}><Icon size={18}/><span>{label}</span><ArrowUpRight size={16}/></button>)}</section></div>
         </> : <section className="panel placeholder"><current.icon size={30}/><h2>{page}</h2><p className="muted">Workspace module.</p><button className="secondary" onClick={() => setPage('Dashboard')}>Back to dashboard</button></section>}
         <footer>© 2026 Prakash One <span>Built for growing businesses</span></footer>
       </section>
