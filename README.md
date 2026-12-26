@@ -40,9 +40,11 @@ docs/           Requirements, architecture, roadmap and module guides
 - Authenticated customer CRUD API with per-account ownership checks
 - Authenticated product CRUD API with account-scoped SKU uniqueness and stock alerts
 - Transactional stock adjustments with before/after quantities and movement history
+- Sales invoices with customer/product selection, server-calculated totals, stock deduction and audit movements
 - Customer management screen with add, search, edit and delete
 - Products & Stock screen with purchase/selling prices and low-stock status
 - Stock adjustment API and audit ledger
+- Sales & Invoice API with transactional stock deduction
 - PostgreSQL schema for accounts, businesses and customers
 - GitHub Actions builds for backend and frontend
 
@@ -58,7 +60,7 @@ npm run dev
 
 Set `VITE_API_BASE_URL` to your Spring Boot API URL if it is not `http://localhost:8080`.
 
-See the [Customer Module API and verification guide](docs/CUSTOMER_MODULE.md) and [Products & Stock Module guide](docs/PRODUCTS_MODULE.md), plus [Stock Movement guide](docs/STOCK_MOVEMENTS.md).
+See the [Customer Module API and verification guide](docs/CUSTOMER_MODULE.md) and [Products & Stock Module guide](docs/PRODUCTS_MODULE.md), plus [Stock Movement guide](docs/STOCK_MOVEMENTS.md) and [Sales & Invoice guide](docs/SALES_INVOICES.md).
 
 ## Release status
 
