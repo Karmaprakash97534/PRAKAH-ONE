@@ -2,9 +2,10 @@ import { FormEvent, useEffect, useState } from 'react';
 import CustomersPage from './CustomersPage';
 import ProductsPage from './ProductsPage';
 import SalesPage from './SalesPage';
+import BusinessSettingsPage from './BusinessSettingsPage';
 import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, Search, Settings, ShoppingCart, Users, X } from 'lucide-react';
 
-type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales';
+type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Settings';
 type AuthMode = 'login' | 'register';
 type DashboardData = { customerCount:number; productCount:number; invoiceCount:number; lowStockCount:number; unitsInStock:number; monthToDateSales:number; recentSales:{id:number;invoiceNumber:string;customerName:string;total:number;createdAt:string;status:string}[] };
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
@@ -92,7 +93,7 @@ export default function App() {
     </button>
   </form></main>;
 
-  const current = nav.find(n => n.label === page)!;
+  const current = nav.find(n => n.label === page) ?? { label: page, icon: Settings };
   const money = (amount:number) => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:2 }).format(amount);
   const dashboardStats = [
     { label:'Sales this month', value:money(dashboardData?.monthToDateSales ?? 0), icon:ShoppingCart, note:'Month-to-date completed sales' },
@@ -105,20 +106,20 @@ export default function App() {
       <div className="brand"><div className="logo mini">P<span>1</span></div><b>Prakash One</b><button className="close mobile" onClick={() => setMenu(false)}><X size={18}/></button></div>
       <p className="nav-title">WORKSPACE</p>
       {nav.map(item => { const Icon = item.icon; return <button key={item.label} className={page === item.label ? 'nav active' : 'nav'} onClick={() => { setPage(item.label); setMenu(false); }}><Icon size={18}/>{item.label}</button>; })}
-      <div className="bottom"><button className="nav"><Settings size={18}/>Settings</button><button className="nav" onClick={signOut}><LogOut size={18}/>Sign out</button></div>
+      <div className="bottom"><button className={page === 'Settings' ? 'nav active' : 'nav'} onClick={() => setPage('Settings')}><Settings size={18}/>Settings</button><button className="nav" onClick={signOut}><LogOut size={18}/>Sign out</button></div>
     </aside>
     {menu && <button className="scrim" onClick={() => setMenu(false)} aria-label="Close navigation"/>}
     <main className="main">
       <header className="top"><button className="mobile menu-btn" onClick={() => setMenu(true)}><Menu size={20}/></button><span>Workspace / {page}</span><div className="top-right"><Search size={18}/><div className="avatar">P</div></div></header>
       <section className="content">
         <div className="heading"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>{page === 'Dashboard' ? 'Good evening 👋' : page}</h1><p className="muted">Here is what is happening with your business today.</p></div><button className="primary" onClick={() => setPage('Products & Stock')}><Boxes size={17}/> Explore products</button></div>
-        {page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
+        {page === 'Settings' ? <BusinessSettingsPage /> : page === 'Customers' ? <CustomersPage /> : page === 'Products & Stock' ? <ProductsPage /> : page === 'Sales' ? <SalesPage /> : page === 'Dashboard' ? <>
           <div className="stats">
             {dashboardStats.map(({label,value,icon:Icon,note}) => <article className="stat" key={label}><div className="stat-label">{label} <Icon size={18}/></div><strong>{value}</strong><small>{note}</small></article>)}
           </div>
           <div className="columns"><section className="panel"><h2>Recent sales</h2><p className="muted">Your latest invoices from this business account.</p>{dashboardError ? <p className="note" role="alert">{dashboardError}</p> : dashboardData?.recentSales.length ? <div className="recent-sales">{dashboardData.recentSales.map(sale => <div className="recent-sale" key={sale.id}><div><b>{sale.invoiceNumber}</b><small>{sale.customerName} · {new Date(sale.createdAt).toLocaleDateString('en-IN')}</small></div><strong>{money(sale.total)}</strong></div>)}</div> : <div className="empty"><Activity size={28}/><b>No sales data yet</b><span>Add your first sale to start tracking performance.</span></div>}</section>
           <section className="panel"><h2>Quick actions</h2><p className="muted">Get started with your workspace.</p>{nav.slice(1).map(({label,icon:Icon}) => <button className="quick" key={label} onClick={() => setPage(label)}><Icon size={18}/><span>{label}</span><ArrowUpRight size={16}/></button>)}</section></div>
-        </> : <section className="panel placeholder"><current.icon size={30}/><h2>{page}</h2><p className="muted">This module will connect to your business account in the next development milestone.</p><button className="secondary" onClick={() => setPage('Dashboard')}>Back to dashboard</button></section>}
+        </> : <section className="panel placeholder"><current.icon size={30}/><h2>{page}</h2><p className="muted">Workspace module.</p><button className="secondary" onClick={() => setPage('Dashboard')}>Back to dashboard</button></section>}
         <footer>© 2026 Prakash One <span>Built for growing businesses</span></footer>
       </section>
     </main>
