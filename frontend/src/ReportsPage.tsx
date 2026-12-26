@@ -36,8 +36,8 @@ export default function ReportsPage(){
    ['Potential inventory margin',inventory?.potentialMargin??0],
    ...customers.map(row=>['Customer: '+row.customerName+' | invoices: '+row.invoiceCount+' | received: '+row.received+' | due: '+row.outstanding,row.sales])
   ];
-  const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
-  const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);const link=document.createElement('a');
   link.href=url;link.download='prakash-one-report-'+period+'.csv';link.click();URL.revokeObjectURL(url);
  };
