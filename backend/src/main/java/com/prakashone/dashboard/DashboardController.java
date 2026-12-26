@@ -40,7 +40,7 @@ public class DashboardController {
     public DashboardResponse getDashboard(Authentication auth) {
         AppUser user=users.findByEmailIgnoreCase(auth.getName())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account not found."));
-        Long ownerId=user.getId();
+        Long ownerId=user.getTenantOwnerId();
         List<Product> productRows=products.findAllByOwnerUserIdOrderByCreatedAtDesc(ownerId);
         Instant monthStart=LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         BigDecimal monthSales=sales.sumTotalSince(ownerId,monthStart);
