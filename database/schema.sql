@@ -99,3 +99,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
 );
 
 CREATE INDEX IF NOT EXISTS idx_sale_items_sale_id ON sale_items(sale_id);
+
+
+-- Business contact details used on printed invoices.
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS address TEXT;
