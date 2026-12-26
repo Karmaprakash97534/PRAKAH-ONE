@@ -90,3 +90,18 @@
 @media print{.invoice-history{break-inside:avoid}}
 
 .outstanding-panel{display:grid;gap:14px}.outstanding-heading{display:flex;justify-content:space-between;align-items:center;gap:14px}.outstanding-heading h2{margin:0 0 5px}.outstanding-heading>strong{font-size:20px;color:#1e355a;white-space:nowrap}
+
+
+/* Monthly profit and loss report */
+.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.report-grid .stat{min-width:0}
+.report-grid .stat strong{font-size:clamp(18px,2.4vw,26px);overflow-wrap:anywhere}
+.report-loss{color:#bd4b4b!important}
+.report-period{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;color:#52627a}
+.report-period input{padding:9px 10px;border:1px solid #dfe5ee;border-radius:8px;background:#fff;color:#26344b}
+.report-breakdown{display:grid;gap:14px}
+.report-breakdown h2{margin-bottom:3px}
+.report-breakdown>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #edf0f5;padding-top:12px;font-size:12px;color:#718098}
+.report-breakdown b{color:#26344b}
+.report-footnote{font-size:10px;line-height:1.6;color:#8290a6;background:#f0f4fa;border-radius:9px;padding:12px}
+@media(max-width:680px){.report-grid{grid-template-columns:1fr}.customer-toolbar .report-period{justify-content:space-between}}
