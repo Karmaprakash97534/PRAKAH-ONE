@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Trash2, X, Package, RefreshCw, AlertTriangle, ArrowDownUp } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://prakash-one-api.onrender.com';
 type Product = { id:number; sku:string; productName:string; category:string|null; unit:string|null; purchasePrice:number; sellingPrice:number; stockQuantity:number; lowStockThreshold:number; lowStock:boolean; createdAt:string };
 type Draft = { sku:string; productName:string; category:string; unit:string; purchasePrice:string; sellingPrice:string; stockQuantity:string; lowStockThreshold:string };
 type StockMovement = { id:number; productId:number; quantityChange:number; quantityBefore:number; quantityAfter:number; note:string|null; createdAt:string };

@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Building2, Save, RefreshCw } from 'lucide-react';
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://prakash-one-api.onrender.com';
 type Profile = { businessName:string; ownerName:string; email:string; phone:string|null; address:string|null; gstin:string|null };
 export default function BusinessSettingsPage() {
  const [profile,setProfile]=useState<Profile>({businessName:'',ownerName:'',email:'',phone:'',address:'',gstin:''});
