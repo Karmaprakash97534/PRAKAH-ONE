@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Copy, RefreshCw, UserPlus, X } from 'lucide-react';
 
-const API_BASE=import.meta.env.VITE_API_BASE_URL||'http://localhost:8080';
+const API_BASE=import.meta.env.VITE_API_BASE_URL||'https://prakash-one-api.onrender.com';
 type Member={id:number;name:string;email:string;role:string;createdAt:string};
 type Invite={id:number;email:string;role:string;createdAt:string;expiresAt:string};
 type CreatedInvite={id:number;email:string;role:string;inviteToken:string;expiresAt:string;note:string};
