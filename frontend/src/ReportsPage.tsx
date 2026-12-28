@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, Download, RefreshCw } from 'lucide-react';
 
-const API_BASE=import.meta.env.VITE_API_BASE_URL||'http://localhost:8080';
+const API_BASE=import.meta.env.VITE_API_BASE_URL||'https://prakash-one-api.onrender.com';
 type CustomerRow={customerName:string;invoiceCount:number;sales:number;received:number;outstanding:number};
 type Inventory={productCount:number;lowStockCount:number;outOfStockCount:number;totalUnits:number;purchaseValue:number;retailValue:number;potentialMargin:number};
 type Report={year:number;month:number;invoicedSales:number;expenses:number;estimatedProfit:number;amountReceived:number;outstandingAmount:number;cgstCollected:number;sgstCollected:number;igstCollected:number;invoiceCount:number;expenseCount:number};
