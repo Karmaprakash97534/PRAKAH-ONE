@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://prakash-one-api.onrender.com';
 type Expense = {id:number;category:string;description:string;amount:number;expenseDate:string;paymentMethod:string|null;createdAt:string};
 
 export default function ExpensesPage() {
