@@ -1,9 +1,3 @@
-databases:
-  - name: prakash-one-db
-    databaseName: prakash_one
-    user: prakash_one_user
-    plan: free
-
 services:
   - type: web
     name: prakash-one-api
@@ -16,13 +10,9 @@ services:
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: prakash-one-db
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: prakash-one-db
-          property: password
+        sync: false
       - key: JWT_SECRET
         sync: false
       - key: CORS_ALLOWED_ORIGINS
