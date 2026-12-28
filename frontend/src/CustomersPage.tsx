@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Trash2, X, Users, RefreshCw } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://prakash-one-api.onrender.com';
 type Customer = { id: number; customerName: string; email: string | null; phone: string | null; address: string | null; createdAt: string };
 type Draft = { customerName: string; email: string; phone: string; address: string };
 const emptyDraft: Draft = { customerName: '', email: '', phone: '', address: '' };
