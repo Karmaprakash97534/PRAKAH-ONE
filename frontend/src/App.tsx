@@ -11,7 +11,7 @@ import { Activity, ArrowUpRight, Boxes, LayoutDashboard, LogOut, Menu, Package, 
 type Page = 'Dashboard' | 'Customers' | 'Products & Stock' | 'Sales' | 'Expenses' | 'Reports' | 'Team' | 'Settings';
 type AuthMode = 'login' | 'register';
 type DashboardData = { customerCount:number; productCount:number; invoiceCount:number; lowStockCount:number; unitsInStock:number; monthToDateSales:number; recentSales:{id:number;invoiceNumber:string;customerName:string;total:number;createdAt:string;status:string}[] };
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://prakash-one-api.onrender.com').replace(/\/+$/, '');
 const nav: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Dashboard', icon: LayoutDashboard },
   { label: 'Customers', icon: Users },
